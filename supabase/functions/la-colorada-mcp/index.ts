@@ -150,7 +150,7 @@ Deno.serve(pipeline(
           const p=await getOrder(a.id);if(p.total!==a.importe)throw new Error("importe_no_coincide_con_total");
           return operation(a.request_id,"registrar_pago",{id:a.id,forma_pago:a.forma_pago,importe:a.importe,confirmado:true});
         }));
-        server.registerTool("cambiar_estado",{description:"Cambiar estado de un pedido real después de confirmación. Cancelar solo con rol administrador. No reabre pedidos.",inputSchema:z.object({request_id:requestId,id,estado:z.enum(["en_preparacion","listo","salio","entregado","cancelado"]),confirmado:z.literal(true)}),annotations:{...write,destructiveHint:true},wrap(async(a)=>operation(a.request_id,"cambiar_estado",{id:a.id,estado:a.estado,confirmado:true})));
+        server.registerTool("cambiar_estado",{description:"Cambiar estado de un pedido real después de confirmación. Cancelar solo con rol administrador. No reabre pedidos.",inputSchema:z.object({request_id:requestId,id,estado:z.enum(["en_preparacion","listo","salio","entregado","cancelado"]),confirmado:z.literal(true)}),annotations:{...write,destructiveHint:true}},wrap(async(a)=>operation(a.request_id,"cambiar_estado",{id:a.id,estado:a.estado,confirmado:true})));
         server.registerTool("corregir_direccion",{description:"Corregir domicilio de un pedido activo tras verificar manualmente calle, altura y localidad.",inputSchema:z.object({request_id:requestId,id,direccion:z.string().min(5).max(300),confirmado:z.literal(true)}),annotations:write},wrap(async(a)=>operation(a.request_id,"corregir_direccion",{id:a.id,direccion:a.direccion,confirmado:true})));
         return server;
       });
