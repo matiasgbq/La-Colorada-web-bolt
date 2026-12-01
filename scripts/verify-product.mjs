@@ -129,7 +129,7 @@ for (const path of ['pizzas', 'empanadas', 'milanesas', 'tartas', 'ensaladas', '
 }
 
 // Blog: static, crawlable, real images, production/preview indexing and order destination.
-for (const path of ['blog', 'blog/pedir-pizzas-empanadas-comida-san-isidro']) {
+for (const path of ['blog', 'blog/pedir-pizzas-empanadas-comida-san-isidro', 'blog/soluciones-gastronomicas-eventos-san-isidro']) {
   const file = path + '/index.html';
   if (siteMode !== 'full') {
     assert(!existsSync(join(distDirectory, file)), 'Landing expone blog.');
@@ -145,6 +145,14 @@ for (const path of ['blog', 'blog/pedir-pizzas-empanadas-comida-san-isidro']) {
   for (const match of page.matchAll(/<img[^>]+src="([^"]+)"/g)) {
     assert(existsSync(join(distDirectory, match[1].replace(/^\//, ''))), 'Imagen blog inexistente: ' + match[1]);
   }
-  if (path !== 'blog') assert(page.includes('"BlogPosting"'), 'Falta datos estructurados del artículo.');
+  if (path !== 'blog') {
+    assert(page.includes('"BlogPosting"'), 'Falta datos estructurados del artículo.');
+    assert(/precios (claros y )?actualizados/i.test(page), 'Falta mensaje de precios vigentes.');
+    assert(/envíos sin cargo/i.test(page), 'Falta mensaje de envío sin cargo.');
+  }
+  if (path.endsWith('eventos-san-isidro')) {
+    for (const name of ['UAR', 'Pfizer', 'Glow Up']) assert(page.includes(name), 'Falta cliente: ' + name);
+    assert(page.includes('https://wa.me/'), 'Falta contacto para eventos.');
+  }
 }
 console.log('✅ Blog: rutas, SEO, imágenes y pedidos validados.');
