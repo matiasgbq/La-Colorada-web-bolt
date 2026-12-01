@@ -1,0 +1,18 @@
+# La Colorada OS — Central de Pedidos MCP v0.1
+Estado: servidor Edge desplegado ACTIVE, esquema aplicado, plugin privado personal creado. NO habilitado para uso operativo: OAuth, permisos de usuarios y pruebas E2E pendientes.
+## Fuente de verdad y mantenimiento
+- Misma base de datos de la Central de Pedidos. No crear otra central ni tocar el sitio comercial.
+- Servidor: `supabase/functions/la-colorada-mcp/index.ts`. Catálogo vivo: API de precios de la central. Reglas vigentes: `public.la_colorada_reglas_operativas`; actualizar versión, fecha y autor cuando se cambie una regla. El MCP consulta reglas en cada herramienta y vuelve a cotizar al crear. Cambios de validación estructural requieren código y pruebas; cambios de texto no ejecutan código.
+- Migración aplicada: `la_colorada_mcp_v01_scoped_operations`. El SQL versionado omite las invitaciones de personas deliberadamente; las identidades y datos privados quedan en la base.
+- Plugin privado: https://chatgpt.com/plugins/plugins_6b0e1e9dc16c8191bedd391125e4721a (scope personal; no compartir públicamente). Endpoint: https://gwvaixuymtctmzrfoewl.supabase.co/functions/v1/la-colorada-mcp.
+## Activación bloqueada hasta completar
+1. Revisar los ajustes Auth del proyecto compartido con Masala. No cambiar Site URL ni redirects de Masala a ciegas. Confirmar JWT asimétrico; no rotar llaves sin revisar impacto. Habilitar OAuth 2.1, y decidir DCR (configurado en paquete) o cliente público pre-registrado (si se elige, actualizar config del plugin). Usar consent UI oficial en la URL de sitio que corresponda, con login, aprobación/denegación y scopes visibles. No almacenar credenciales en el repositorio.
+2. Confirmar las dos cuentas de Supabase Auth; asociar cada UUID verificado a la fila correspondiente en la_colorada_mcp_members y activar exclusivamente esas filas. Validar client_id real y permitir únicamente ese cliente en la_colorada_mcp_clients. No activar por nombre o por email sin verificar identidad. Mantener acceso revocable.
+3. Probar handshake OAuth, tools/list, consulta de reglas y catálogo real, 401/403 con usuario/cliente no autorizados, cotización de pizza mitad/mitad y docena, flujo de comanda ficticia en entorno aislado, reintento con mismo UUID, precio cambiado, pago incorrecto, cambio de estado, separación Masala. No crear pedidos ficticios en central real. Verificar que el token sea para el recurso MCP según requisitos de OpenAI.
+4. Revisar y corregir un riesgo preexistente: las políticas anon de SELECT permiten leer pedidos, items y eventos históricos. Migrar la interfaz de la central a sesión autorizada antes de retirar políticas para no interrumpir el local. Revisar endpoints públicos de escritura existentes también. El nuevo MCP falla cerrado; esto no corrige la exposición previa.
+5. Abrir Business, añadir el mismo endpoint MCP y compartir solo con Lucho tras verificar que sea miembro. No recrear backend ni entregar credenciales de administración. La instancia de plugin creada hoy es personal, no prueba acceso en Business.
+## Alcance v0.1
+Herramientas: consultar_reglas, consultar_catalogo, validar_direccion, cotizar_pedido, consultar_pedidos, crear_pedido, registrar_pago, cambiar_estado, corregir_direccion. Validar_direccion prepara revisión manual, sin geocodificación ni distancia verificada. Quedan pendientes modificación de items/precios con recotización, resumen diario y geocodificación confiable. Registrar pago representa confirmación del operador, no conciliación bancaria. No se ha probado el handshake desde esta sesión ni un pedido real con el nuevo MCP.
+## Referencias
+- https://supabase.com/docs/guides/ai-tools/byo-mcp
+- https://developers.openai.com/plugins/build/auth
