@@ -74,6 +74,7 @@ export function Navbar({
               {l.label}
             </button>
           ))}
+          {showInteractiveMenu && <a href="/blog/" className="px-4 py-2 text-sm font-semibold rounded-full text-ink-800 hover:text-crimson-500 hover:bg-crimson-50/60">Blog</a>}
         </nav>
 
         <div className="flex items-center gap-2">
@@ -106,7 +107,7 @@ export function Navbar({
 
       <div
         className={`md:hidden overflow-hidden transition-all duration-300 ${
-          open ? 'max-h-80' : 'max-h-0'
+          open ? 'max-h-96' : 'max-h-0'
         }`}
       >
         <div className="bg-white px-5 pb-6 pt-2 flex flex-col gap-1 shadow-lg">
@@ -123,6 +124,7 @@ export function Navbar({
               {l.label}
             </button>
           ))}
+          {showInteractiveMenu && <a href="/blog/" className="text-left px-4 py-3 rounded-xl text-base font-semibold text-ink-800 hover:bg-crimson-50/60">Blog</a>}
         </div>
       </div>
     </header>
