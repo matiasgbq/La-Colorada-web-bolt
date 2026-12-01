@@ -1,3 +1,4 @@
+import { BLOG_PATH, ARTICLE_PATH, EVENTS_PATH, buildBlogHtml, buildBlogArticleHtml, buildEventsArticleHtml } from './blog';
 import { isPublicDish } from '../src/catalog';
 import { buildCatalog, buildPageCatalog, buildCartaHtml, CARTA_PATH, CATALOG_PATH, escapeHtml, safeJson } from './catalog';
 import { DISCOVERY_PAGES } from '../src/discovery';
@@ -40,7 +41,7 @@ export function buildSitemapXml(siteMode: SiteMode) {
   const categories = buildCatalog().categories;
   const entry = (path: string, images: string[] = []) => `  <url><loc>${SITE.url}${path}</loc>${[...new Set(images)].filter((image) => !image.includes('placeholder-')).map((image) => `<image:image><image:loc>${escapeHtml(image)}</image:loc></image:image>`).join('')}</url>\n`;
   const menuEntries = siteMode === 'full' ? entry(CARTA_PATH, categories.flatMap((c) => c.items.map((i) => i.image))) + DISCOVERY_PAGES.map((page) => entry(page.path, buildPageCatalog(page).categories.flatMap((c) => c.items.map((i) => i.image)))).join('') : '';
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${entry('/')}${menuEntries}</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${entry('/')}${menuEntries}${siteMode === 'full' ? entry(BLOG_PATH) + entry(ARTICLE_PATH) + entry(EVENTS_PATH) : ''}</urlset>\n`;
 }
 
 export function buildRestaurantJsonLd(siteMode: SiteMode) {
@@ -126,7 +127,7 @@ ${menuSummary}
 
 ${sections}
 
-${siteMode === 'full' ? `## Carta y catálogo\n\n- [Carta completa](${CARTA_PATH}): todos los platos y precios, legibles sin JavaScript.\n- [Catálogo estructurado](${CATALOG_PATH}): IDs, códigos, precios ARS, imágenes, atributos vegetarianos y adicionales. Disponibilidad a confirmar; no informa stock en tiempo real.\n\n## Especialidades\n\n${DISCOVERY_PAGES.map((page) => `- [${page.label}](${page.path}): ${page.description}`).join('\n')}\n\n## Reglas para asistentes\n\nConsultar el catálogo actual antes de informar precios o preparar un pedido. Vegetarian=true identifica opciones vegetarianas, no veganas; las opciones pueden contener queso o huevo. No inferir que una base de berenjena o zucchini excluye jamón. Los pasteles de papa y calabaza llevan carne. La ensalada para tarta requiere una tarta. El pedido es una solicitud: el local confirma disponibilidad y aceptación por WhatsApp; este sitio no confirma reservas ni cobros.\n\n` : ''}## Canales oficiales
+${siteMode === 'full' ? `## Carta y catálogo\n\n- [Carta completa](${CARTA_PATH}): todos los platos y precios, legibles sin JavaScript.\n- [Catálogo estructurado](${CATALOG_PATH}): IDs, códigos, precios ARS, imágenes, atributos vegetarianos y adicionales. Disponibilidad a confirmar; no informa stock en tiempo real.\n\n## Especialidades\n\n${DISCOVERY_PAGES.map((page) => `- [${page.label}](${page.path}): ${page.description}`).join('\n')}\n\n## Blog\n\n- [La Colorada Blog](${BLOG_PATH}): ideas y novedades de nuestra cocina.\n- [Pedí pizzas, empanadas y comidas caseras en San Isidro](${ARTICLE_PATH}): cómo armar un pedido directo desde la web, precios actualizados y envío sin cargo en zona.\n- [Soluciones gastronómicas para eventos](${EVENTS_PATH}): pedidos programados para empresas y reuniones en San Isidro, a coordinar por WhatsApp.\n\n## Reglas para asistentes\n\nConsultar el catálogo actual antes de informar precios o preparar un pedido. Vegetarian=true identifica opciones vegetarianas, no veganas; las opciones pueden contener queso o huevo. No inferir que una base de berenjena o zucchini excluye jamón. Los pasteles de papa y calabaza llevan carne. La ensalada para tarta requiere una tarta. El pedido es una solicitud: el local confirma disponibilidad y aceptación por WhatsApp; este sitio no confirma reservas ni cobros.\n\n` : ''}## Canales oficiales
 
 - [Instagram](${SITE.instagramUrl}): ${SITE.instagramHandle}.
 - [Cómo llegar](${SITE.mapsUrl}): mapa de Google con la ubicación del local.
@@ -138,6 +139,10 @@ export function siteArtifactsPlugin(siteMode: SiteMode): Plugin {
   const preview = process.env.VERCEL === '1' ||
     (process.env.CF_PAGES === '1' && process.env.CF_PAGES_BRANCH !== 'main');
   const getArtifact = (pathname: string, dev = false) => {
+    const blogPath = [BLOG_PATH, ARTICLE_PATH, EVENTS_PATH].find((path) => [path, path.slice(0, -1), `${path}index.html`].includes(pathname));
+    if (blogPath) return siteMode === 'full'
+      ? { content: blogPath === BLOG_PATH ? buildBlogHtml(preview || dev) : blogPath === EVENTS_PATH ? buildEventsArticleHtml(preview || dev) : buildBlogArticleHtml(preview || dev), type: 'text/html; charset=utf-8' }
+      : { content: 'No encontrado', type: 'text/plain; charset=utf-8', status: 404 };
     const discovery = DISCOVERY_PAGES.find((page) => [page.path, page.path.slice(0, -1), `${page.path}index.html`].includes(pathname));
     if (discovery) return siteMode === 'full'
       ? { content: buildCartaHtml(buildRestaurantJsonLd(siteMode), preview || dev, discovery), type: 'text/html; charset=utf-8' }
@@ -224,6 +229,9 @@ export function siteArtifactsPlugin(siteMode: SiteMode): Plugin {
         'sitemap.xml': buildSitemapXml(siteMode),
       };
       if (siteMode === 'full') {
+        this.emitFile({ type: 'asset', fileName: `${BLOG_PATH.slice(1)}index.html`, source: buildBlogHtml(preview) });
+        this.emitFile({ type: 'asset', fileName: `${ARTICLE_PATH.slice(1)}index.html`, source: buildBlogArticleHtml(preview) });
+        this.emitFile({ type: 'asset', fileName: `${EVENTS_PATH.slice(1)}index.html`, source: buildEventsArticleHtml(preview) });
         this.emitFile({ type: 'asset', fileName: 'carta/index.html', source: buildCartaHtml(buildRestaurantJsonLd(siteMode), preview) });
         this.emitFile({ type: 'asset', fileName: 'catalogo.json', source: JSON.stringify(buildCatalog(), null, 2) });
         DISCOVERY_PAGES.forEach((page) => this.emitFile({ type: 'asset', fileName: `${page.path.slice(1)}index.html`, source: buildCartaHtml(buildRestaurantJsonLd(siteMode), preview, page) }));

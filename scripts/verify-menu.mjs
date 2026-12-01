@@ -71,8 +71,9 @@ const catalogModule = load(readFileSync('vite/catalog.ts', 'utf8'), {
   '../src/data': menuData, '../src/site-data': siteData, '../src/catalog': catalogRules,
   '../src/discovery': discovery,
 });
+const blog = load(readFileSync('vite/blog.ts', 'utf8'), { '../src/site-data': siteData, './catalog': catalogModule });
 const siteArtifacts = load(readFileSync('vite/siteArtifacts.ts', 'utf8'), {
-  './catalog': catalogModule, '../src/discovery': discovery, '../src/data': menuData,
+  './blog': blog, './catalog': catalogModule, '../src/discovery': discovery, '../src/data': menuData,
   '../src/site-data': siteData, '../src/catalog': catalogRules,
   '../src/types': load(readFileSync('src/types.ts', 'utf8')),
 });
