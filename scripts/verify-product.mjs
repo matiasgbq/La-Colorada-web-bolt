@@ -127,3 +127,24 @@ for (const path of ['pizzas', 'empanadas', 'milanesas', 'tartas', 'ensaladas', '
   assert(page.includes('data-product-code=') && !page.includes('<script type="module"'), `${path}: contenido no renderizado.`);
   assert(!page.includes('images.pexels.com'), `${path}: imagen genérica externa.`);
 }
+
+// Blog: static, crawlable, real images, production/preview indexing and order destination.
+for (const path of ['blog', 'blog/pedir-pizzas-empanadas-comida-san-isidro']) {
+  const file = path + '/index.html';
+  if (siteMode !== 'full') {
+    assert(!existsSync(join(distDirectory, file)), 'Landing expone blog.');
+    assert(!sitemap.includes('/blog/'), 'Landing enlaza blog.');
+    continue;
+  }
+  const page = readRequiredFile(file);
+  assert(page.includes('rel="canonical" href="' + siteUrl + '/' + path + '/"'), 'Canonical blog incorrecto.');
+  assert(isNoindex(page) === preview, 'Blog: política de indexación incorrecta.');
+  assert(sitemap.includes('<loc>' + siteUrl + '/' + path + '/</loc>'), 'Blog sin sitemap.');
+  assert(!page.includes('<script type="module"'), 'Blog debe funcionar sin JavaScript.');
+  assert(page.includes('#menu'), 'Blog no dirige al pedido.');
+  for (const match of page.matchAll(/<img[^>]+src="([^"]+)"/g)) {
+    assert(existsSync(join(distDirectory, match[1].replace(/^\//, ''))), 'Imagen blog inexistente: ' + match[1]);
+  }
+  if (path !== 'blog') assert(page.includes('"BlogPosting"'), 'Falta datos estructurados del artículo.');
+}
+console.log('✅ Blog: rutas, SEO, imágenes y pedidos validados.');
