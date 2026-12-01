@@ -41,7 +41,7 @@ export function buildSitemapXml(siteMode: SiteMode) {
   const categories = buildCatalog().categories;
   const entry = (path: string, images: string[] = []) => `  <url><loc>${SITE.url}${path}</loc>${[...new Set(images)].filter((image) => !image.includes('placeholder-')).map((image) => `<image:image><image:loc>${escapeHtml(image)}</image:loc></image:image>`).join('')}</url>\n`;
   const menuEntries = siteMode === 'full' ? entry(CARTA_PATH, categories.flatMap((c) => c.items.map((i) => i.image))) + DISCOVERY_PAGES.map((page) => entry(page.path, buildPageCatalog(page).categories.flatMap((c) => c.items.map((i) => i.image)))).join('') : '';
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${entry('/')}${menuEntries}${siteMode === 'full' ? entry(BLOG_PATH) + entry(ARTICLE_PATH, [SITE.socialImage]) : ''}</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${entry('/')}${menuEntries}${siteMode === 'full' ? entry(BLOG_PATH) + entry(ARTICLE_PATH) : ''}</urlset>\n`;
 }
 
 export function buildRestaurantJsonLd(siteMode: SiteMode) {
