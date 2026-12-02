@@ -73,3 +73,7 @@ Evidencia: tests con activo/disponible false y restauración por mismo ID, exclu
 primaryOrder en src/data.ts define la selección y el orden de los platos primarios por categoría. El JSON deriva primary y primaryOrder. Milanesas y Pizzas muestran seis primarios con expansión al resto; el buscador consulta todo el menú público. Ojear toda la carta ofrece una lista compacta de categorías y precios.
 
 La herramienta interna consume este JSON y muestra sus atributos. Su contrato y estado operativo están en [Tablero interno](tablero-interno.md). La edición desde un administrador queda en #24.
+
+## Presentación — 01/12/2026 · ChatGPT
+
+La carta conserva HTML indexable, categorías por anclas, precios derivados y Schema desde el mismo catálogo. Se alinea tipografía, colores y tarjetas con la identidad de la home; oculta códigos en la vista manteniendo sus anclas y atributos. CTA principal único al menú de la home, sin carrito ni nuevo canal de pedidos. Blog/RSS y metadatos: `vite/blog.ts`; sitemap/robots/llms: `vite/siteArtifacts.ts`. Las políticas robots existentes se conservan. Refs #128.

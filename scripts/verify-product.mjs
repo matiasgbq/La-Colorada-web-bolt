@@ -32,7 +32,9 @@ assert(html.includes(`<link rel="canonical" href="${siteUrl}/">`), 'Canonical in
 assert(html.includes(`<meta property="og:url" content="${siteUrl}/">`), 'og:url incorrecto.');
 assert(robots === `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`, 'robots.txt incorrecto.');
 assert(sitemap.includes(`<loc>${siteUrl}/</loc>`), 'sitemap.xml sin URL canónica.');
-assert(!sitemap.includes('<lastmod>'), 'sitemap.xml no debe inventar lastmod.');
+for (const entry of sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
+  if (entry[1].includes('<lastmod>')) assert(entry[1].includes('/blog/') && entry[1].includes('<lastmod>2026-12-01</lastmod>'), 'lastmod debe ser editorial, no fecha de build.');
+}
 
 ['# La Colorada', `${siteUrl}/`, 'Blanco Encalada 2229', '10:30 a 15:00', '4897-5432', '[Ubicación](/#ubicacion)', 'Pedidos Programados', 'opciones para vegetarianos o veganos', 'todo el Partido de San Isidro', 'Eventos: contactar directamente por WhatsApp', 'ChIJVxbwP8i6vJURnJyqT_sTvZE'].forEach((text) => {
   assert(llms.includes(text), `llms.txt no contiene: ${text}`);
@@ -142,6 +144,16 @@ for (const path of ['blog', 'blog/pedir-pizzas-empanadas-comida-san-isidro', 'bl
   assert(sitemap.includes('<loc>' + siteUrl + '/' + path + '/</loc>'), 'Blog sin sitemap.');
   assert(!page.includes('<script type="module"'), 'Blog debe funcionar sin JavaScript.');
   assert(page.includes('#menu'), 'Blog no dirige al pedido.');
+  assert(!/href="[^"]*\/carta\//.test(page), 'Blog enlaza carta en lugar de home.');
+  assert(page.includes('id="especialidades"'), 'Falta bloque compartido de especialidades.');
+  for (const name of ['Pizzas de molde','Empanadas','Comidas caseras','Milanesas','Ensaladas','Selección veggie','Oficinas y eventos']) assert(page.includes(name), 'Falta especialidad '+name);
+  assert(page.includes('Imagen ilustrativa generada con IA'), 'Portada IA sin rótulo.');
+  const blogGraph = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+  assert(blogGraph.some(n=>n['@type']==='BreadcrumbList'), 'Faltan breadcrumbs.');
+  const article = blogGraph.find(n=>n['@type']==='BlogPosting');
+  if (article) assert(article.dateModified === '2026-12-01' && article.datePublished === '2026-12-01', 'Fechas editoriales incorrectas.');
+  assert(sitemap.split('<loc>'+siteUrl+'/'+path+'/</loc>').length === 2, 'URL de blog duplicada.');
+
   for (const match of page.matchAll(/<img[^>]+src="([^"]+)"/g)) {
     assert(existsSync(join(distDirectory, match[1].replace(/^\//, ''))), 'Imagen blog inexistente: ' + match[1]);
   }
@@ -156,3 +168,10 @@ for (const path of ['blog', 'blog/pedir-pizzas-empanadas-comida-san-isidro', 'bl
   }
 }
 console.log('✅ Blog: rutas, SEO, imágenes y pedidos validados.');
+
+if (siteMode === 'full') {
+ const rss = readRequiredFile('blog/rss.xml');
+ assert((rss.match(/<item>/g)||[]).length === 2, 'RSS debe contener ambos artículos.');
+ assert(rss.includes('soluciones-gastronomicas-eventos-san-isidro/') && rss.includes('pedir-pizzas-empanadas-comida-san-isidro/'), 'RSS perdió artículos.');
+ assert(!/<p class="code">/.test(readRequiredFile('carta/index.html')), 'Carta muestra códigos internos.');
+} else assert(!existsSync(join(distDirectory, 'blog/rss.xml')), 'Landing expone RSS.');
