@@ -11,3 +11,5 @@ Portada temporal aprobada por Matías: `public/images/blog/eventos-oficinas-ilus
 `vite/blog.ts` mantiene fuente editorial compartida para RSS, metadatos y sitemap; fechas editoriales fijas del 01/12/2026, nunca fecha de build. Bloque compartido de siete especialidades en las tres páginas. CTA comerciales a home (`#menu` o `#ubicacion`); contactos del footer conservados. No duplica precios ni carrito. Blog, BlogPosting y BreadcrumbList identifican el mismo restaurante canónico.
 
 Search Console se sigue en #107; el sitemap publicado no acredita envío o indexación. Nuevo alcance y evidencia: #128.
+
+En la home completa, el bloque editorial aparece después de ubicación y antes del pie. El build genera los enlaces desde BLOG_ARTICLES en el HTML inicial. El título de la sección lleva al blog y cada foto y titular a su nota.

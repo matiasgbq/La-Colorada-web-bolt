@@ -36,3 +36,34 @@ body {
   background-image: repeating-conic-gradient(#D32F2F 0% 25%, #f9f0d4 0% 50%);
   background-size: 12px 12px;
 }
+
+.home-blog {
+  @apply bg-cream-50 py-16 sm:py-20;
+}
+.home-blog-inner {
+  @apply mx-auto max-w-7xl px-5 sm:px-8;
+}
+.home-blog h2 {
+  @apply mb-8 text-center font-display text-5xl tracking-wide text-ink-800 sm:text-6xl;
+}
+.home-stories {
+  @apply mx-auto grid max-w-5xl gap-8 sm:grid-cols-2;
+}
+.home-story {
+  @apply block rounded-2xl;
+}
+.home-story img {
+  @apply aspect-video w-full rounded-2xl object-cover;
+}
+.home-story h3 {
+  @apply mt-4 font-display text-3xl leading-tight tracking-wide text-ink-800;
+}
+.home-blog a:hover, .home-story:hover h3 {
+  @apply text-crimson-600;
+}
+.home-blog a:focus-visible {
+  @apply outline outline-2 outline-offset-4 outline-crimson-600;
+}
+.home-blog small {
+  @apply mt-1 block text-xs text-ink-500;
+}

@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { CartProvider } from './cart';
 import { useActiveSection } from './hooks';
 import { SITE_SECTION_IDS, type Section } from './types';
@@ -37,7 +38,7 @@ export default function App() {
         <Gallery />
         <Testimonials />
         <Location />
-        <Footer />
+        {createPortal(<Footer />, document.getElementById('site-footer')!)}
         {IS_FULL_SITE && <CartSidebar />}
       </div>
     </CartProvider>
