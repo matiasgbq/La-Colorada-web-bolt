@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { X, MessageCircle, Check } from 'lucide-react';
 import type { CartItem } from '../types';
 import { formatARS } from '../cart';
@@ -15,19 +16,27 @@ export function OrderModal({
   total: number;
   waUrl: string;
 }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!open || !dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [open]);
+
   if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-ink-900/60 backdrop-blur-sm animate-fadeIn"
-      onClick={onClose}
+    <dialog
+      ref={ref}
+      aria-labelledby="order-review-title"
+      onCancel={onClose}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+      className="m-auto w-[calc(100%-2rem)] max-w-md max-h-[90dvh] rounded-3xl bg-white p-0 text-ink-800 shadow-2xl backdrop:bg-ink-900/60 backdrop:backdrop-blur-sm"
     >
-      <div
-        className="bg-white rounded-3xl w-full max-w-md shadow-2xl animate-pop overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div>
         <div className="bg-crimson-500 px-6 py-5 text-white flex items-center justify-between">
-          <h3 className="font-display text-2xl tracking-wide">
+          <h3 id="order-review-title" className="font-display text-2xl tracking-wide">
             Confirmá tu pedido
           </h3>
           <button
@@ -91,6 +100,6 @@ export function OrderModal({
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

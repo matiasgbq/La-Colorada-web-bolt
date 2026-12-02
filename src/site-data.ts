@@ -50,7 +50,7 @@ export const SITE = {
   instagramUrl: 'https://www.instagram.com/lacoloradapizzas/',
   instagramHandle: '@lacoloradapizzas',
   address: {
-    streetAddress: 'Blanco Encalada 2229, Local 15',
+    streetAddress: 'Blanco Encalada 2229, Local 15, 1.er piso',
     venue: 'Galería Colorada',
     area: 'La Horqueta, Beccar, San Isidro',
     locality: 'Beccar',

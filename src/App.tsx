@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { CartProvider } from './cart';
 import { useActiveSection } from './hooks';
@@ -19,6 +19,11 @@ const SECTION_IDS: Section[] = SITE_SECTION_IDS.filter(
 
 export default function App() {
   const active = useActiveSection(SECTION_IDS);
+
+  useLayoutEffect(() => {
+    const section = document.getElementById(window.location.hash.slice(1));
+    section?.scrollIntoView({ behavior: 'instant', block: 'start' });
+  }, []);
 
   const navigate = useCallback((s: Section) => {
     const el = document.getElementById(s);

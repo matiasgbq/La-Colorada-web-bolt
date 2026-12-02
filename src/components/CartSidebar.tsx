@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { X, Plus, Minus, Trash2, ShoppingBag, MessageCircle } from 'lucide-react';
 import { useCart, formatARS } from '../cart';
 import { WHATSAPP_NUMBER } from '../data';
@@ -7,6 +7,7 @@ import { buildOrderText } from '@/cart-items';
 
 export function CartSidebar() {
   const { items, total, count, isOpen, setOpen, setQty, remove, clear, validate, validating, notices } = useCart();
+  const confirmButton = useRef<HTMLButtonElement>(null);
   const [showModal, setShowModal] = useState(false);
 
   return (
@@ -127,6 +128,7 @@ export function CartSidebar() {
               </span>
             </div>
             <button
+              ref={confirmButton}
               onClick={async () => { if (await validate()) setShowModal(true); }}
               disabled={validating}
               className="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-[#25D366] text-white font-bold hover:brightness-95 transition"
@@ -147,7 +149,10 @@ export function CartSidebar() {
 
       <OrderModal
         open={showModal}
-        onClose={() => setShowModal(false)}
+        onClose={() => {
+          setShowModal(false);
+          requestAnimationFrame(() => confirmButton.current?.focus());
+        }}
         items={items}
         total={total}
         waUrl={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildOrderText(items))}`}

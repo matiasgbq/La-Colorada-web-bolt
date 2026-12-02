@@ -62,8 +62,8 @@ export const MENU: Record<CategoryId, Dish[]> = {
     { id: 'palmitos', code: 'PIZ014', primaryOrder: 6, vegetarian: true, name: 'Palmitos', desc: 'Mozzarella, palmitos y salsa golf.', price: 29000, img: '/images/menu/pizzas/14-pizza-palmitos.webp' },
     { id: 'fugazeta', code: 'PIZ015', primaryOrder: 3, vegetarian: true, name: 'Fugazeta', desc: 'Pizza rellena de mozzarella y cebolla.', price: 22000, img: '/images/menu/pizzas/15-pizza-fugazeta.webp' },
     { id: 'faina', code: 'PIZ016', vegetarian: true, name: 'Fainá', desc: 'Fainá de garbanzo al horno.', price: 2000, img: IMG.placeholderPizza },
-    { id: 'muzz-huevo', code: 'PIZ017', vegetarian: true, name: 'Muzzarella y Huevo', desc: 'Mozzarella y huevo.', price: 23000, img: IMG.placeholderPizza },
-    { id: 'muzz-jamon', code: 'PIZ018', name: 'Muzzarella y Jamón', desc: 'Mozzarella y jamón.', price: 24000, img: IMG.placeholderPizza },
+    { id: 'muzz-huevo', code: 'PIZ017', vegetarian: true, name: 'Muzzarella y Huevo', desc: 'Mozzarella y huevo.', price: 23000, img: '/images/menu/pizzas/04-pizza-de-muzza-y-huevo.webp' },
+    { id: 'muzz-jamon', code: 'PIZ018', name: 'Muzzarella y Jamón', desc: 'Mozzarella y jamón.', price: 24000, img: '/images/menu/pizzas/05-pizza-de-muzza-y-jamon.webp' },
     { id: 'muzzarella-anchoas', code: 'PIZ019', name: 'Muzzarella y Anchoas', desc: 'Mozzarella y anchoas.', price: 28000, img: IMG.placeholderPizza },
   ],
   empanadas: [
@@ -130,7 +130,7 @@ export const MENU: Record<CategoryId, Dish[]> = {
     { id: 'omelette-jamon-queso', code: 'PAS007', name: 'Omelette de Jamón y Queso', desc: 'Omelette de jamón y queso.', price: 10000, img: '/images/menu/omelettes/peya/01-omelette-de-jamon-y-queso.webp' },
     { id: 'omelette-capresse', code: 'PAS008', vegetarian: true, name: 'Omelette Capresse', desc: 'Omelette de tomate, mozzarella y albahaca.', price: 10000, img: '/images/menu/omelettes/peya/02-omelette-caprese.webp' },
     { id: 'falafel', code: 'PAS009', includesSalad: true, vegetarian: true, name: 'Falafel con Salsa Tai', desc: 'Falafel casero con salsa tai. Con ensalada.', price: 10000, tag: 'Veggie', img: IMG.placeholderPlato },
-    { id: 'pastel-calabaza', code: 'PAS015', name: 'Pastel de Calabaza', desc: 'Pastel de calabaza casero.', price: 12000, img: IMG.placeholderPlato },
+    { id: 'pastel-calabaza', code: 'PAS015', name: 'Pastel de Calabaza', desc: 'Pastel de calabaza casero.', price: 12000, img: '/images/menu/pastas/06-pastel-de-calabaza.webp' },
   ],
   medallones: [
     { id: 'medallones-lentejas', code: 'MED001', includesSalad: true, vegetarian: true, name: 'Medallones de Lentejas Gratinados', desc: 'Dos medallones de lentejas, zanahoria, repollo blanco y morrón rojo, con un toque de paprika. Gratinados con queso, orégano y una aceituna en cada uno. Con ensalada.', price: 10000, tag: 'Veggie', img: '/images/menu/medallones/lentejas-gratinados-ensalada.webp' },
