@@ -1,4 +1,5 @@
 import { BLOG_PATH, ARTICLE_PATH, EVENTS_PATH, BLOG_ARTICLES, BLOG_UPDATED, buildBlogRss, buildBlogHtml, buildBlogArticleHtml, buildEventsArticleHtml } from './blog';
+import { buildPreviewReview } from './previewReview';
 import { isPublicDish } from '../src/catalog';
 import { buildCatalog, buildPageCatalog, buildCartaHtml, CARTA_PATH, CATALOG_PATH, escapeHtml, safeJson } from './catalog';
 import { DISCOVERY_PAGES } from '../src/discovery';
@@ -238,6 +239,7 @@ export function siteArtifactsPlugin(siteMode: SiteMode): Plugin {
         this.emitFile({ type: 'asset', fileName: 'catalogo.json', source: JSON.stringify(buildCatalog(), null, 2) });
         DISCOVERY_PAGES.forEach((page) => this.emitFile({ type: 'asset', fileName: `${page.path.slice(1)}index.html`, source: buildCartaHtml(buildRestaurantJsonLd(siteMode), preview, page) }));
       }
+      if (preview && siteMode === 'full') this.emitFile({ type: 'asset', fileName: '__review__/index.html', source: buildPreviewReview() });
       if (preview) this.emitFile({ type: 'asset', fileName: '_headers', source: '/*\n  X-Robots-Tag: noindex, follow\n' });
       Object.entries(artifacts).forEach(([fileName, source]) => {
         this.emitFile({ type: 'asset', fileName, source });
