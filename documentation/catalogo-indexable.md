@@ -77,3 +77,5 @@ La herramienta interna consume este JSON y muestra sus atributos. Su contrato y 
 ## Presentación — 01/12/2026 · ChatGPT
 
 La carta conserva HTML indexable, categorías por anclas, precios derivados y Schema desde el mismo catálogo. Se alinea tipografía, colores y tarjetas con la identidad de la home; oculta códigos en la vista manteniendo sus anclas y atributos. CTA principal único al menú de la home, sin carrito ni nuevo canal de pedidos. Blog/RSS y metadatos: `vite/blog.ts`; sitemap/robots/llms: `vite/siteArtifacts.ts`. Las políticas robots existentes se conservan. Refs #128.
+
+El generador de `llms.txt` enlaza el sitemap y, en modo completo, el feed RSS y los artículos desde la misma lista editorial que usa el sitemap. La guía de cotización remite a los campos del catálogo vigente y al menú de la home para pedir.

@@ -128,7 +128,33 @@ ${menuSummary}
 
 ${sections}
 
-${siteMode === 'full' ? `## Carta y catálogo\n\n- [Carta completa](${CARTA_PATH}): todos los platos y precios, legibles sin JavaScript.\n- [Catálogo estructurado](${CATALOG_PATH}): IDs, códigos, precios ARS, imágenes, atributos vegetarianos y adicionales. Disponibilidad a confirmar; no informa stock en tiempo real.\n\n## Especialidades\n\n${DISCOVERY_PAGES.map((page) => `- [${page.label}](${page.path}): ${page.description}`).join('\n')}\n\n## Blog\n\n- [La Colorada Blog](${SITE.url}${BLOG_PATH}): ideas y novedades de nuestra cocina.\n- [Pedí pizzas, empanadas y comidas caseras en San Isidro](${SITE.url}${ARTICLE_PATH}): cómo armar un pedido directo desde la web, precios actualizados y envío sin cargo en zona.\n- [Soluciones gastronómicas para eventos](${SITE.url}${EVENTS_PATH}): pedidos programados para empresas y reuniones en San Isidro, a coordinar por WhatsApp.\n\n## Reglas para asistentes\n\nConsultar ${SITE.url}${CATALOG_PATH} en cada consulta antes de informar precios o preparar un pedido; no usar precios guardados. Si falla la consulta, derivar a ${SITE.url}/#menu o WhatsApp sin inventar importes. Orientar al usuario a elegir platos en ${SITE.url}/#menu, revisar el resumen y confirmar por WhatsApp. No hay un conector MCP público habilitado para crear pedidos: llms.txt no conecta automáticamente asistentes ni autoriza escrituras. Para eventos o grandes cantidades, coordinar con el local; no prometer stock ni horario de llegada. Vegetarian=true identifica opciones vegetarianas, no veganas; las opciones pueden contener queso o huevo. No inferir que una base de berenjena o zucchini excluye jamón. Los pasteles de papa y calabaza llevan carne. La ensalada para tarta requiere una tarta. El pedido es una solicitud: el local confirma disponibilidad y aceptación por WhatsApp; este sitio no confirma reservas ni cobros.\n\n` : ''}## Canales oficiales
+- [Mapa del sitio](${SITE.url}/sitemap.xml): páginas públicas canónicas.
+
+${siteMode === 'full' ? `## Carta y catálogo
+
+- [Carta completa](${SITE.url}${CARTA_PATH}): platos y precios legibles sin JavaScript.
+- [Catálogo estructurado](${SITE.url}${CATALOG_PATH}): fuente vigente para nombres, precios en pesos argentinos, adicionales y atributos de cada plato.
+
+## Cómo orientar un pedido
+
+1. Consultá el catálogo al responder sobre precios. Buscá el plato en categories[].items[] por nombre o código y usá su price y currency. Ofrecé sólo opciones activas y disponibles. Consultá los adicionales en addons del propio plato.
+2. Para una cotización, indicá cantidad, precio unitario y subtotal por renglón. Si falta el precio o el catálogo no responde, compartí el menú o el WhatsApp del local.
+3. Dirigí al cliente al [menú para armar su pedido](${SITE.url}/#menu). Allí revisa el resumen y lo envía por WhatsApp. El local confirma disponibilidad, entrega y aceptación. Para oficinas y eventos, coordiná cantidades y horario con el local.
+4. El campo vegetarian identifica opciones vegetarianas. Para pedidos veganos, confirmá los ingredientes con el local. Las bases de berenjena o zucchini pueden incluir jamón, los pasteles de papa y calabaza llevan carne y la ensalada para tarta requiere una tarta.
+
+La consulta del catálogo y la cotización son informativas. La creación de pedidos por un MCP público está deshabilitada.
+
+## Especialidades
+
+${DISCOVERY_PAGES.map((page) => `- [${page.label}](${page.path}): ${page.description}`).join('\n')}
+
+## Blog y novedades
+
+- [La Colorada Blog](${SITE.url}${BLOG_PATH})
+- [Novedades en RSS](${SITE.url}${BLOG_PATH}rss.xml)
+${BLOG_ARTICLES.map(article => `- [${article.title}](${SITE.url}${article.path}): ${article.description}`).join('\n')}
+
+` : ''}## Canales oficiales
 
 - [Instagram](${SITE.instagramUrl}): ${SITE.instagramHandle}.
 - [Cómo llegar](${SITE.mapsUrl}): mapa de Google con la ubicación del local.
