@@ -28,6 +28,23 @@ export const BLOG_ARTICLES = [
   { path: ARTICLE_PATH, title, description, image: cover, published: '2026-12-01', modified: BLOG_UPDATED },
   { path: EVENTS_PATH, title: eventsTitle, description: eventsDescription, image: eventsCover, published: '2026-12-01', modified: BLOG_UPDATED },
 ];
+export function buildHomeBlog() {
+  const stories = BLOG_ARTICLES.map(article => `
+    <article>
+      <a class="home-story" href="${e(article.path)}">
+        <img src="${e(article.image)}" alt="" loading="lazy" decoding="async" width="720" height="405">
+        <h3>${e(article.title)}</h3>
+      </a>
+      ${article.image === eventsCover ? `<small>${e(imageCredit)}</small>` : ''}
+    </article>`).join('');
+  return `<section class="home-blog" aria-labelledby="home-blog-title">
+    <div class="home-blog-inner">
+      <h2 id="home-blog-title"><a href="${BLOG_PATH}">El blog de La Colorada</a></h2>
+      <div class="home-stories">${stories}</div>
+    </div>
+  </section>`;
+}
+
 function specialties() {
   return '<section class="wrap section" aria-labelledby="especialidades"><p class="eyebrow">Hecho para disfrutar</p><h2 id="especialidades">Descubrí nuestra cocina</h2><div class="grid">'+cards.map(c=>'<article class="tile"><img src="'+c.img+'" alt="'+e(c.img === eventsCover ? eventsAlt : c.title+' de La Colorada')+'" loading="lazy" decoding="async" width="480" height="360">'+(c.img === eventsCover ? '<p class="credit">'+imageCredit+'</p>' : '')+'<div class="body"><h3>'+e(c.title)+'</h3><p>'+e(c.copy)+'</p></div></article>').join('')+'</div><p class="section-cta">'+cta+'</p></section>';
 }

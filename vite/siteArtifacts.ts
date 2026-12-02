@@ -1,4 +1,4 @@
-import { BLOG_PATH, ARTICLE_PATH, EVENTS_PATH, BLOG_ARTICLES, BLOG_UPDATED, buildBlogRss, buildBlogHtml, buildBlogArticleHtml, buildEventsArticleHtml } from './blog';
+import { BLOG_PATH, ARTICLE_PATH, EVENTS_PATH, BLOG_ARTICLES, BLOG_UPDATED, buildHomeBlog, buildBlogRss, buildBlogHtml, buildBlogArticleHtml, buildEventsArticleHtml } from './blog';
 import { buildPreviewReview } from './previewReview';
 import { isPublicDish } from '../src/catalog';
 import { buildCatalog, buildPageCatalog, buildCartaHtml, CARTA_PATH, CATALOG_PATH, escapeHtml, safeJson } from './catalog';
@@ -211,7 +211,7 @@ export function siteArtifactsPlugin(siteMode: SiteMode): Plugin {
     },
     transformIndexHtml(html) {
       return {
-        html,
+        html: html.replace('<!-- home-blog -->', siteMode === 'full' ? buildHomeBlog() : ''),
         tags: [
           { tag: 'meta', attrs: { name: 'robots', content: `${preview ? 'noindex,follow,' : ''}max-image-preview:large` }, injectTo: 'head' as const },
           ...(siteMode === 'full' ? [{ tag: 'link', attrs: { rel: 'alternate', type: 'application/json', href: CATALOG_PATH }, injectTo: 'head' as const }] : []),
