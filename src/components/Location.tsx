@@ -53,7 +53,7 @@ export function Location() {
             Encontranos en La Horqueta
           </h2>
           <p className="mt-4 text-white/70">
-            Estamos dentro de la Galería Colorada, Local 15. Pasá a retirar tu
+            Estamos en el primer piso de la Galería Colorada, Local 15. Pasá a retirar tu
             pedido o hacelo por WhatsApp.
           </p>
         </div>

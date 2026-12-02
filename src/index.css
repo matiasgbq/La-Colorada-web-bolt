@@ -67,3 +67,5 @@ body {
 .home-blog small {
   @apply mt-1 block text-xs text-ink-500;
 }
+
+#menu, #ubicacion { scroll-margin-top: 5rem; }

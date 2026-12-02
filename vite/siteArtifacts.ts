@@ -165,6 +165,7 @@ ${BLOG_ARTICLES.map(article => `- [${article.title}](${SITE.url}${article.path})
 export function siteArtifactsPlugin(siteMode: SiteMode): Plugin {
   const preview = process.env.VERCEL === '1' ||
     (process.env.CF_PAGES === '1' && process.env.CF_PAGES_BRANCH !== 'main');
+  let blogAnalyticsRef: string;
   const getArtifact = (pathname: string, dev = false) => {
     if (pathname === '/blog/rss.xml') return siteMode === 'full' ? { content: buildBlogRss(), type: 'application/rss+xml; charset=utf-8' } : { content: 'No encontrado', type: 'text/plain; charset=utf-8', status: 404 };
     const blogPath = [BLOG_PATH, ARTICLE_PATH, EVENTS_PATH].find((path) => [path, path.slice(0, -1), `${path}index.html`].includes(pathname));
@@ -195,6 +196,11 @@ export function siteArtifactsPlugin(siteMode: SiteMode): Plugin {
 
   return {
     name: 'la-colorada-site-artifacts',
+    buildStart() {
+      if (siteMode === 'full' && !preview) {
+        blogAnalyticsRef = this.emitFile({ type: 'chunk', id: 'src/blog-analytics.ts' });
+      }
+    },
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         const artifact = getArtifact((request.url ?? '/').split('?')[0], true);
@@ -211,7 +217,7 @@ export function siteArtifactsPlugin(siteMode: SiteMode): Plugin {
     },
     transformIndexHtml(html) {
       return {
-        html: html.replace('<!-- home-blog -->', siteMode === 'full' ? buildHomeBlog() : ''),
+        html: html.replace('<!-- home-intro -->', `<header class="bg-ink-800 text-white px-5 py-20"><h1>${escapeHtml(SITE.name)}</h1><p>${escapeHtml(SITE.summary)}</p><p>Retiro en ${escapeHtml(SITE.address.venue)} · ${escapeHtml(SITE.address.streetAddress)}.</p></header>`).replace('<!-- home-blog -->', siteMode === 'full' ? buildHomeBlog() : ''),
         tags: [
           { tag: 'meta', attrs: { name: 'robots', content: `${preview ? 'noindex,follow,' : ''}max-image-preview:large` }, injectTo: 'head' as const },
           ...(siteMode === 'full' ? [{ tag: 'link', attrs: { rel: 'alternate', type: 'application/json', href: CATALOG_PATH }, injectTo: 'head' as const }] : []),
@@ -258,9 +264,15 @@ export function siteArtifactsPlugin(siteMode: SiteMode): Plugin {
       };
       if (siteMode === 'full') {
         this.emitFile({ type: 'asset', fileName: 'blog/rss.xml', source: buildBlogRss() });
-        this.emitFile({ type: 'asset', fileName: `${BLOG_PATH.slice(1)}index.html`, source: buildBlogHtml(preview) });
-        this.emitFile({ type: 'asset', fileName: `${ARTICLE_PATH.slice(1)}index.html`, source: buildBlogArticleHtml(preview) });
-        this.emitFile({ type: 'asset', fileName: `${EVENTS_PATH.slice(1)}index.html`, source: buildEventsArticleHtml(preview) });
+        const blogPages = [
+          [BLOG_PATH, buildBlogHtml(preview)],
+          [ARTICLE_PATH, buildBlogArticleHtml(preview)],
+          [EVENTS_PATH, buildEventsArticleHtml(preview)],
+        ];
+        for (const [path, html] of blogPages) {
+          const source = preview ? html : html.replace('</body>', `<script type="module" src="/${this.getFileName(blogAnalyticsRef)}"></script></body>`);
+          this.emitFile({ type: 'asset', fileName: `${path.slice(1)}index.html`, source });
+        }
         this.emitFile({ type: 'asset', fileName: 'carta/index.html', source: buildCartaHtml(buildRestaurantJsonLd(siteMode), preview) });
         this.emitFile({ type: 'asset', fileName: 'catalogo.json', source: JSON.stringify(buildCatalog(), null, 2) });
         DISCOVERY_PAGES.forEach((page) => this.emitFile({ type: 'asset', fileName: `${page.path.slice(1)}index.html`, source: buildCartaHtml(buildRestaurantJsonLd(siteMode), preview, page) }));

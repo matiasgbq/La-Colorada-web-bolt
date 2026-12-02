@@ -13,3 +13,7 @@ Portada temporal aprobada por Matías: `public/images/blog/eventos-oficinas-ilus
 Search Console se sigue en #107; el sitemap publicado no acredita envío o indexación. Nuevo alcance y evidencia: #128.
 
 En la home completa, el bloque editorial aparece después de ubicación y antes del pie. El build genera los enlaces desde BLOG_ARTICLES en el HTML inicial. El título de la sección lleva al blog y cada foto y titular a su nota.
+
+Los dos recorridos comerciales llevan a #menu y #ubicacion al montar la home. El blog genera su HTML completo y carga la medición existente sólo en producción. GA4 registra page_view por ruta y blog_cta_click con blog_path y destination_section. Un clic expresa intención; la confirmación del local ocurre por WhatsApp. Matías confirmó el primer piso del Local 15.
+
+La foto real LC-CONT-009 acompaña la descripción de las comidas en el artículo de eventos. El caso Colegio San Andrés conserva su atribución independiente.

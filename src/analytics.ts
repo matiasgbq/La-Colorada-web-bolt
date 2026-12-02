@@ -41,7 +41,18 @@ export function initializeAnalytics() {
 
   document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
-    const link = event.target.closest<HTMLAnchorElement>('a[data-contact-event]');
+    const link = event.target.closest<HTMLAnchorElement>('a[href]');
+    if (link && window.location.pathname.startsWith('/blog/')) {
+      const destination = new URL(link.href);
+      if (destination.origin === location.origin && destination.pathname === '/' &&
+          ['#menu', '#ubicacion'].includes(destination.hash)) {
+        gtag('event', 'blog_cta_click', {
+          blog_path: location.pathname,
+          destination_section: destination.hash.slice(1),
+          transport_type: 'beacon',
+        });
+      }
+    }
     if (!link) return;
     const name = link.dataset.contactEvent;
     const position = link.dataset.contactPosition;

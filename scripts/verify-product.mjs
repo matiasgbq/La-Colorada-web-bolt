@@ -142,7 +142,7 @@ for (const path of ['blog', 'blog/pedir-pizzas-empanadas-comida-san-isidro', 'bl
   assert(page.includes('rel="canonical" href="' + siteUrl + '/' + path + '/"'), 'Canonical blog incorrecto.');
   assert(isNoindex(page) === preview, 'Blog: política de indexación incorrecta.');
   assert(sitemap.includes('<loc>' + siteUrl + '/' + path + '/</loc>'), 'Blog sin sitemap.');
-  assert(!page.includes('<script type="module"'), 'Blog debe funcionar sin JavaScript.');
+  assert(/<h1[ >]/.test(page) && page.includes('<main>') && page.includes('href="/blog/"'), 'El contenido y sus enlaces deben estar en el HTML del blog.');
   assert(page.includes('#menu'), 'Blog no dirige al pedido.');
   assert(!/href="[^"]*\/carta\//.test(page), 'Blog enlaza carta en lugar de home.');
   assert(page.includes('id="especialidades"'), 'Falta bloque compartido de especialidades.');
