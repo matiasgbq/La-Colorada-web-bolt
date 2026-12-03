@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Precios del local | La Colorada</title>
   <link rel="stylesheet" href="/style.css?v=20261125-4">
-  <script src="/prices.js?v=20261202-1" defer></script>
+  <script src="/prices.js?v=20261202-2" defer></script>
 </head>
 <body>
   <main>
@@ -52,7 +52,10 @@
           <label for="order-customer">Cliente / referencia</label>
           <input id="order-customer" placeholder="Ej. Juan">
           <label for="order-address">Dirección</label>
-          <input id="order-address" placeholder="Ej. San Martín 875, lote 9">
+          <input id="order-address" placeholder="Ej. Uspallata 1562" autocomplete="off">
+          <button id="address-search" type="button">Buscar dirección</button>
+          <div id="address-suggestions" aria-label="Direcciones encontradas"></div>
+          <p id="address-status" role="status"></p>
           <label for="order-time">Horario / salida</label>
           <input id="order-time" placeholder="Ej. 21:00 o apenas esté">
           <label for="order-payment">Pago</label>
