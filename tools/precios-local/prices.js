@@ -373,6 +373,79 @@ async function updateOrderState(id, estado, button) {
   }
 }
 
+
+const DELIVERY_ORIGIN = 'Blanco Encalada 2229, Beccar, San Isidro, Buenos Aires, Argentina';
+const deliveryGeoCache = new Map();
+const foldAddress = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function deliveryDistrict(address) {
+  const a = foldAddress(address);
+  if (/capital federal|\bcaba\b|ciudad autonoma/.test(a)) return null;
+  if (/\bsan fernando\b|\bvirreyes\b|\bvictoria\b/.test(a)) return 'San Fernando';
+  if (/\btigre\b|\bdon torcuato\b|\bgeneral pacheco\b/.test(a)) return 'Tigre';
+  if (/\bvicente lopez\b|\bolivos\b|\bla lucila\b|\bmunro\b|\bflorida\b/.test(a)) return 'Vicente López';
+  return 'San Isidro';
+}
+function deliveryKm(a,b) {
+  const rad = Math.PI/180;
+  const dLat=(b.lat-a.lat)*rad, dLon=(b.lon-a.lon)*rad;
+  const h=Math.sin(dLat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dLon/2)**2;
+  return 6371*2*Math.asin(Math.sqrt(Math.min(1,h)));
+}
+function deliveryZone(km) {
+  return km<=3?'Dentro de 3 km':km<=5?'Entre 3 y 5 km':'Fuera de 5 km · confirmar reparto';
+}
+async function resolveDeliveryAddress(address,district) {
+  const street=address.split(',')[0].trim();
+  if (!/\d/.test(street) || !district) throw new Error('Dirección incompleta o fuera de la zona');
+  const key=foldAddress(street)+'|'+district;
+  if(deliveryGeoCache.has(key)) return deliveryGeoCache.get(key);
+  const p=(async()=>{
+    const q=new URLSearchParams({direccion:street,provincia:'Buenos Aires',departamento:district,max:'5'});
+    const response=await fetch('https://apis.datos.gob.ar/georef/api/direcciones?'+q,{signal:AbortSignal.timeout(10000)});
+    if(!response.ok) throw new Error('Georef no disponible');
+    const data=await response.json();
+    const candidates=(data.direcciones||[]).filter(d=>foldAddress(d.departamento?.nombre)===foldAddress(district)&&Number.isFinite(d.ubicacion?.lat)&&Number.isFinite(d.ubicacion?.lon));
+    const height=street.match(/(\d+)\s*$/)?.[1];
+    if(!height) throw new Error('Confirmar altura');
+    const exact=candidates.filter(d=>String(d.altura?.valor)===height);
+    if(exact.length!==1) throw new Error('Sin coincidencia única para la altura');
+    const d=exact[0];
+    return {lat:d.ubicacion.lat,lon:d.ubicacion.lon,label:d.nomenclatura||street+', '+district+', Buenos Aires'};
+  })();
+  deliveryGeoCache.set(key,p);
+  try{return await p}catch(e){deliveryGeoCache.delete(key);throw e}
+}
+function deliveryMapsLink(destination) {
+  return 'https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(DELIVERY_ORIGIN)+'&destination='+encodeURIComponent(destination)+'&travelmode=driving';
+}
+function appendDeliveryRoute(delivery,address) {
+  const raw=String(address||'').trim();
+  if(!raw||/^(retira|retiro|mostrador)(\b|$)/i.test(raw)){delivery.append(element('span','Sin reparto / dirección pendiente'));return;}
+  const district=deliveryDistrict(raw);
+  const scoped=district?raw+', '+district+', Provincia de Buenos Aires, Argentina':raw+', Argentina';
+  const info=element('span',district?'Zona de búsqueda: '+district+' · radio sin verificar':'Fuera de zona habitual · confirmar dirección');
+  info.setAttribute('role','status');
+  const route=document.createElement('a');
+  route.href=deliveryMapsLink(scoped);
+  route.target='_blank';route.rel='noopener';
+  route.textContent='Abrir ruta sin verificar (revisar destino)';
+  const button=element('button','Verificar dirección y distancia');
+  button.type='button';
+  if(!district) button.disabled=true;
+  button.onclick=async()=>{
+    button.disabled=true;info.textContent='Buscando calle, altura y radio desde La Colorada…';
+    try{
+      const [origin,destination]=await Promise.all([resolveDeliveryAddress('Blanco Encalada 2229','San Isidro'),resolveDeliveryAddress(raw,district)]);
+      const km=deliveryKm(origin,destination);
+      info.textContent=destination.label+' · '+km.toLocaleString('es-AR',{maximumFractionDigits:1,minimumFractionDigits:1})+' km en línea recta · '+deliveryZone(km)+' (ubicación estimada por Georef)';
+      route.href=deliveryMapsLink(destination.lat+','+destination.lon);
+      route.textContent='Abrir ruta en Maps · comprobar km por calle';
+    }catch(e){info.textContent='No se pudo verificar la altura o distancia. Revisá la localidad antes de salir.';route.href=deliveryMapsLink(scoped);route.textContent='Abrir ruta sin verificar (revisar destino)';}
+    finally{button.disabled=false;}
+  };
+  delivery.append(info,button,route);
+}
+
 async function loadActiveOrders() {
   if (!ordersList) return;
   try {
@@ -409,12 +482,7 @@ async function loadActiveOrders() {
         if(orderData.notas){const n=element('p','Nota: '+orderData.notas);n.className='active-order-address';card.append(n)}
         const delivery=element('div','');delivery.className='delivery-box';
         const deliveryTitle=element('strong','🛵 Repartidor');delivery.append(deliveryTitle);
-        if(orderData.direccion){
-          const route=document.createElement('a');
-          route.href='https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent('Blanco Encalada 2229, Beccar, Buenos Aires')+'&destination='+encodeURIComponent(orderData.direccion+', Buenos Aires')+'&travelmode=driving';
-          route.target='_blank';route.rel='noopener';route.textContent='📍 '+orderData.direccion+' · Abrir ruta';
-          delivery.append(route);
-        } else delivery.append(element('span','Sin dirección cargada'));
+        appendDeliveryRoute(delivery,orderData.direccion);
         const deliveryTime=element('span',orderData.horario_entrega?'Entrega: '+orderData.horario_entrega:'Sin horario de entrega');delivery.append(deliveryTime);
         card.append(delivery);
         const total=element('div','');total.className='active-order-total';
