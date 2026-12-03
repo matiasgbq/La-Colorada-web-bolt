@@ -60,7 +60,7 @@ export const MENU: Record<CategoryId, Dish[]> = {
     { id: 'napolitana-jamon', code: 'PIZ012', name: 'Napolitana con Jamón', desc: 'Napolitana con jamón.', price: 30000, img: '/images/menu/pizzas/12-pizza-napolitana-con-jamon.webp' },
     { id: 'jamon-crudo-rucula', code: 'PIZ013', name: 'Jamón Crudo y Rúcula', desc: 'Mozzarella, jamón crudo y rúcula.', price: 31000, img: '/images/menu/pizzas/13-pizza-jamon-crudo-y-rucula.webp' },
     { id: 'palmitos', code: 'PIZ014', primaryOrder: 6, vegetarian: true, name: 'Palmitos', desc: 'Mozzarella, palmitos y salsa golf.', price: 30000, img: '/images/menu/pizzas/14-pizza-palmitos.webp' },
-    { id: 'fugazeta', code: 'PIZ015', primaryOrder: 3, vegetarian: true, name: 'Fugazeta', desc: 'Pizza rellena de mozzarella y cebolla.', price: 25000, img: '/images/menu/pizzas/15-pizza-fugazeta.webp' },
+    { id: 'fugazeta', code: 'PIZ015', primaryOrder: 3, vegetarian: true, name: 'Fugazzeta', desc: 'Pizza rellena de mozzarella y cebolla.', price: 25000, img: '/images/menu/pizzas/15-pizza-fugazeta.webp' },
     { id: 'faina', code: 'PIZ016', vegetarian: true, name: 'Fainá', desc: 'Fainá de garbanzo al horno.', price: 2500, img: IMG.placeholderPizza },
     { id: 'muzz-huevo', code: 'PIZ017', vegetarian: true, name: 'Muzzarella y Huevo', desc: 'Mozzarella y huevo.', price: 24000, img: '/images/menu/pizzas/04-pizza-de-muzza-y-huevo.webp' },
     { id: 'muzz-jamon', code: 'PIZ018', name: 'Muzzarella y Jamón', desc: 'Mozzarella y jamón.', price: 26000, img: '/images/menu/pizzas/05-pizza-de-muzza-y-jamon.webp' },
