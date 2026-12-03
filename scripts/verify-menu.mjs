@@ -31,8 +31,8 @@ for (const dish of dishes) {
 }
 assert.equal(dishes.filter((dish) => dish.id.startsWith('medallones-')).length, 5);
 assert.equal(dishes.some((dish) => dish.id === 'guarnicion-ensalada'), false);
-assert.equal(dishes.find((dish) => dish.id === 'muzz-anchoas').price, 29000);
-assert.equal(dishes.find((dish) => dish.id === 'muzz-rucula-huevo').price, 22000);
+assert.equal(dishes.find((dish) => dish.id === 'muzz-anchoas').price, 28000);
+assert.equal(dishes.find((dish) => dish.id === 'muzz-rucula-huevo').price, 27000);
 assert.equal(dishes.find((dish) => dish.id === 'empanada-la-colorada').price, 3000);
 assert.ok(MENU.tartas.every((dish) => dish.saladAddon?.code === 'ADI001'));
 assert.ok(dishes.filter((dish) => dish.saladAddon).every((dish) => MENU.tartas.includes(dish)));
