@@ -161,6 +161,8 @@ async function createOperationalOrder() {
   if (!order.size) return;
   const cliente = orderCustomer.value.trim();
   if (!cliente) { orderCustomer.focus(); window.alert('Poné un cliente o referencia para identificar el pedido.'); return; }
+  const deliveryAddress=orderAddress.value.trim();
+  if(deliveryAddress&&!isPickup(deliveryAddress)&&deliveryAddress!==confirmedAddress&&!window.confirm('La dirección no está validada. ¿Crear igual?')){orderAddress.focus();return;}
   saveOrder.disabled = true; saveOrder.textContent = 'Creando…'; saveOrderStatus.textContent = '';
   try {
     const items = [...order.values()].map(item => ({ cantidad: item.quantity, descripcion: item.name, precio_unitario: Number.isFinite(item.price) ? item.price : 0 }));
@@ -173,6 +175,7 @@ async function createOperationalOrder() {
     order.clear();
     for (const field of [orderCustomer, orderAddress, orderTime, orderNotes]) field.value = '';
     orderPayment.value = '';
+    clearAddressValidation();
     renderOrder();
     saveOrderStatus.textContent = 'Pedido #' + result.id + ' creado · ' + pesos.format(result.total);
     await loadActiveOrders();
@@ -374,79 +377,150 @@ async function updateOrderState(id, estado, button) {
 }
 
 
+
 const DELIVERY_ORIGIN = 'Blanco Encalada 2229, Beccar, San Isidro, Buenos Aires, Argentina';
 const deliveryGeoCache = new Map();
-const deliveryResults = new Map();
 const foldAddress = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const isPickup = a => /^(retira|retiro|mostrador)(\b|$)/i.test(a);
 function deliveryDistrict(address) {
-  const a = foldAddress(address);
+  const a=foldAddress(address);
   if (/capital federal|\bcaba\b|ciudad autonoma/.test(a)) return null;
   if (/\bsan fernando\b|\bvirreyes\b|\bvictoria\b/.test(a)) return 'San Fernando';
   if (/\btigre\b|\bdon torcuato\b|\bgeneral pacheco\b/.test(a)) return 'Tigre';
   if (/\bvicente lopez\b|\bolivos\b|\bla lucila\b|\bmunro\b|\bflorida\b/.test(a)) return 'Vicente López';
   return 'San Isidro';
 }
-function deliveryKm(a,b) {
-  const rad = Math.PI/180;
-  const dLat=(b.lat-a.lat)*rad, dLon=(b.lon-a.lon)*rad;
-  const h=Math.sin(dLat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dLon/2)**2;
-  return 6371*2*Math.asin(Math.sqrt(Math.min(1,h)));
+function scopedAddress(raw) {
+  if (/buenos aires|argentina/i.test(raw)) return raw;
+  const district=deliveryDistrict(raw);
+  return raw+(district?', '+district+', Provincia de Buenos Aires, Argentina':', Argentina');
 }
-function deliveryZone(km) {
-  return km<=3?'Dentro de 3 km':km<=5?'Entre 3 y 5 km':'Fuera de 5 km · confirmar reparto';
+function deliveryMapsLink(address,placeId) {
+  const q=new URLSearchParams({api:'1',origin:DELIVERY_ORIGIN,destination:scopedAddress(address),travelmode:'driving'});
+  if(placeId) q.set('destination_place_id',placeId);
+  return 'https://www.google.com/maps/dir/?'+q;
 }
-async function resolveDeliveryAddress(address,district) {
-  const street=address.split(',')[0].trim();
-  if (!/\d/.test(street) || !district) throw new Error('Dirección incompleta o fuera de la zona');
-  const key=foldAddress(street)+'|'+district;
-  if(deliveryGeoCache.has(key)) return deliveryGeoCache.get(key);
-  const p=(async()=>{
-    const q=new URLSearchParams({direccion:street,provincia:'Buenos Aires',departamento:district,max:'5'});
-    const response=await fetch('https://apis.datos.gob.ar/georef/api/direcciones?'+q,{signal:AbortSignal.timeout(10000)});
-    if(!response.ok) throw new Error('Georef no disponible');
-    const data=await response.json();
-    const candidates=(data.direcciones||[]).filter(d=>foldAddress(d.departamento?.nombre)===foldAddress(district)&&Number.isFinite(d.ubicacion?.lat)&&Number.isFinite(d.ubicacion?.lon));
-    const height=street.match(/(\d+)\s*$/)?.[1];
-    if(!height) throw new Error('Confirmar altura');
-    const exact=candidates.filter(d=>String(d.altura?.valor)===height);
-    if(exact.length!==1) throw new Error('Sin coincidencia única para la altura');
-    const d=exact[0];
-    return {lat:d.ubicacion.lat,lon:d.ubicacion.lon,label:[d.nomenclatura||street+', '+district+', Buenos Aires',d.localidad_censal?.nombre].filter(Boolean).join(' · ')};
-  })();
-  deliveryGeoCache.set(key,p);
-  try{return await p}catch(e){deliveryGeoCache.delete(key);throw e}
+const addressStatus=document.querySelector('#address-status');
+const addressSuggestions=document.querySelector('#address-suggestions');
+const addressSearch=document.querySelector('#address-search');
+let confirmedAddress='', selectedPlaceId='', searchVersion=0, googleSession;
+const routeView=new Map();
+const googleReady=(async()=>{
+  try {
+    const r=await fetch('/api/maps-config',{cache:'no-store'});
+    if(!r.ok)return false;
+    const {browserKey}=await r.json();
+    if(!browserKey)return false;
+    await new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      const timer=setTimeout(()=>{delete window.centralMapsReady;reject(new Error('Google no disponible'));},15000);
+      window.centralMapsReady=()=>{clearTimeout(timer);delete window.centralMapsReady;resolve();};
+      script.onerror=()=>{clearTimeout(timer);delete window.centralMapsReady;reject(new Error('Google no disponible'));};
+      script.src='https://maps.googleapis.com/maps/api/js?'+new URLSearchParams({key:browserKey,v:'weekly',loading:'async',language:'es',region:'AR',callback:'centralMapsReady'});
+      document.head.append(script);
+    });
+    return !!window.google?.maps?.importLibrary;
+  } catch{return false;}
+})();
+async function geoFallback(address){
+  const district=deliveryDistrict(address),street=address.split(',')[0].trim();
+  if(!district||!/\d+$/.test(street))return [];
+  const q=new URLSearchParams({direccion:street,provincia:'Buenos Aires',departamento:district,max:'5'});
+  const r=await fetch('https://apis.datos.gob.ar/georef/api/direcciones?'+q,{signal:AbortSignal.timeout(10000)});
+  if(!r.ok)throw Error('Georef no disponible');
+  const d=await r.json();
+  const height=street.match(/(\d+)$/)?.[1];
+  return (d.direcciones||[]).filter(x=>foldAddress(x.departamento?.nombre)===foldAddress(district)&&String(x.altura?.valor)===height)
+    .map(x=>({label:[street,x.localidad_censal?.nombre,district,'Buenos Aires','Argentina'].filter(Boolean).join(', ')}));
 }
-function deliveryMapsLink(destination) {
-  return 'https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(DELIVERY_ORIGIN)+'&destination='+encodeURIComponent(destination)+'&travelmode=driving';
+function displayDistance(meters){
+  return (meters/1000).toLocaleString('es-AR',{minimumFractionDigits:1,maximumFractionDigits:1})+' km · Google Maps';
 }
+async function computeDeliveryDistance(destination){
+  if(!await googleReady)return null;
+  const {Route}=await google.maps.importLibrary('routes');
+  const {routes}=await Route.computeRoutes({origin:DELIVERY_ORIGIN,destination,travelMode:'DRIVING',fields:['distanceMeters'],routingPreference:'TRAFFIC_UNAWARE'});
+  const meters=routes?.[0]?.distanceMeters;
+  return Number.isFinite(meters)?meters:null;
+}
+function viewDistance(address,placeId){
+  const key=foldAddress(address);
+  if(!routeView.has(key)){
+    routeView.set(key,(async()=>{
+      try{
+        const destination=placeId?new (await google.maps.importLibrary('places')).Place({id:placeId}):address;
+        return await computeDeliveryDistance(destination);
+      }catch{return null;}
+    })());
+  }
+  return routeView.get(key);
+}
+function clearAddressValidation(){
+  searchVersion++;confirmedAddress='';selectedPlaceId='';googleSession=undefined;
+  addressSuggestions.replaceChildren();addressStatus.textContent='';
+}
+orderAddress.addEventListener('input',clearAddressValidation);
+addressSearch.addEventListener('click',async()=>{
+  const raw=orderAddress.value.trim();
+  const version=++searchVersion;
+  addressSuggestions.replaceChildren();confirmedAddress='';selectedPlaceId='';
+  if(!raw||isPickup(raw)){addressStatus.textContent='';return;}
+  if(raw.length<4){addressStatus.textContent='Escribí calle y altura.';return;}
+  addressSearch.disabled=true;addressStatus.textContent='Buscando…';
+  try{
+    const enabled=await googleReady;
+    let options;
+    if(enabled){
+      const {AutocompleteSuggestion,AutocompleteSessionToken}=await google.maps.importLibrary('places');
+      googleSession=googleSession||new AutocompleteSessionToken();
+      const input=/\b(san isidro|beccar|béccar|boulogne|martinez|martínez|san fernando|tigre|vicente lopez|vicente lópez|caba|capital federal|buenos aires)\b/i.test(raw)?raw:raw+', San Isidro, Buenos Aires';
+      const {suggestions}=await AutocompleteSuggestion.fetchAutocompleteSuggestions({input,sessionToken:googleSession,includedRegionCodes:['ar'],region:'ar',language:'es'});
+      options=(suggestions||[]).filter(s=>s.placePrediction).map(s=>({label:s.placePrediction.text.toString(),prediction:s.placePrediction}));
+    }else{
+      options=await geoFallback(raw);
+    }
+    if(version!==searchVersion)return;
+    addressStatus.textContent=options.length?(enabled?'Elegí la dirección · Google Maps':'Elegí la dirección · Georef (Google pendiente)'):'No encontramos coincidencias. Agregá localidad.';
+    for(const option of options.slice(0,5)){
+      const b=actionButton(option.label,'Seleccionar '+option.label,async()=>{
+        const current=++searchVersion;addressSuggestions.replaceChildren();
+        addressStatus.textContent='Confirmando…';
+        let label=option.label,id='';
+        try{
+          if(option.prediction){
+            const place=option.prediction.toPlace();
+            await place.fetchFields({fields:['formattedAddress']});
+            label=place.formattedAddress||label;id=place.id;googleSession=undefined;
+          }
+          if(current!==searchVersion)return;
+          orderAddress.value=label;confirmedAddress=label;selectedPlaceId=id;
+          addressStatus.textContent=enabled?'Dirección confirmada · calculando distancia…':'Dirección seleccionada · distancia en Maps';
+          if(enabled){
+            const meters=await viewDistance(label,id);
+            if(current!==searchVersion)return;
+            addressStatus.textContent=meters===null?'Dirección confirmada · distancia no disponible':displayDistance(meters)+(meters>5000?' · confirmar reparto':'');
+          }
+        }catch{if(current===searchVersion)addressStatus.textContent='No se pudo confirmar. Volvé a buscar.';}
+      });
+      addressSuggestions.append(b);
+    }
+  }catch{if(version===searchVersion)addressStatus.textContent='No se pudo buscar. Revisá la localidad o ingresala manualmente.';}
+  finally{addressSearch.disabled=false;}
+});
 function appendDeliveryRoute(delivery,address) {
   const raw=String(address||'').trim();
-  if(!raw||/^(retira|retiro|mostrador)(\b|$)/i.test(raw)){delivery.append(element('span','Sin reparto / dirección pendiente'));return;}
-  const district=deliveryDistrict(raw);
-  const scoped=district?raw+', '+district+', Provincia de Buenos Aires, Argentina':raw+', Argentina';
-  const info=element('span',district?'Zona de búsqueda: '+district+' · radio sin verificar':'Fuera de zona habitual · confirmar dirección');
-  info.setAttribute('role','status');
+  if(!raw||isPickup(raw)){delivery.append(element('span',raw?'Retiro':'Sin dirección'));return;}
+  const info=element('span','');
   const route=document.createElement('a');
-  route.href=deliveryMapsLink(scoped);
-  route.target='_blank';route.rel='noopener';
-  route.textContent='Abrir ruta sin verificar (revisar destino)';
-  const button=element('button','Verificar dirección y distancia');
-  button.type='button';
-  if(!district) button.disabled=true;
-  const resultKey=foldAddress(raw);
-  function showResult(result){info.textContent=result.text;route.href=result.href;route.textContent=result.link;}
-  if(deliveryResults.has(resultKey)) showResult(deliveryResults.get(resultKey));
-  button.onclick=async()=>{
-    button.disabled=true;info.textContent='Buscando calle, altura y radio desde La Colorada…';
-    try{
-      const [origin,destination]=await Promise.all([resolveDeliveryAddress('Blanco Encalada 2229','San Isidro'),resolveDeliveryAddress(raw,district)]);
-      const km=deliveryKm(origin,destination);
-      const result={text:destination.label+' · '+km.toLocaleString('es-AR',{maximumFractionDigits:1,minimumFractionDigits:1})+' km en línea recta · '+deliveryZone(km)+' (ubicación estimada por Georef)',href:deliveryMapsLink(destination.lat+','+destination.lon),link:'Abrir ruta en Maps · comprobar km por calle'};
-      deliveryResults.set(resultKey,result);showResult(result);
-    }catch(e){info.textContent='No se pudo verificar la altura o distancia. Revisá la localidad antes de salir.';route.href=deliveryMapsLink(scoped);route.textContent='Abrir ruta sin verificar (revisar destino)';}
-    finally{button.disabled=false;}
-  };
-  delivery.append(info,button,route);
+  route.href=deliveryMapsLink(raw);route.target='_blank';route.rel='noopener';route.textContent='Mostrar ruta';
+  delivery.append(info,route);
+  const explicit=/(san isidro|beccar|béccar|boulogne|martinez|martínez|san fernando|tigre|vicente l[oó]pez|caba|capital federal)/i.test(raw);
+  if(!explicit){info.textContent='Confirmar localidad';return;}
+  googleReady.then(async enabled=>{
+    if(!enabled){info.textContent='Distancia en Maps';return;}
+    const meters=await viewDistance(raw);
+    info.textContent=meters===null?'Distancia en Maps':displayDistance(meters);
+  });
 }
 
 async function loadActiveOrders() {
