@@ -376,6 +376,7 @@ async function updateOrderState(id, estado, button) {
 
 const DELIVERY_ORIGIN = 'Blanco Encalada 2229, Beccar, San Isidro, Buenos Aires, Argentina';
 const deliveryGeoCache = new Map();
+const deliveryResults = new Map();
 const foldAddress = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 function deliveryDistrict(address) {
   const a = foldAddress(address);
@@ -410,7 +411,7 @@ async function resolveDeliveryAddress(address,district) {
     const exact=candidates.filter(d=>String(d.altura?.valor)===height);
     if(exact.length!==1) throw new Error('Sin coincidencia única para la altura');
     const d=exact[0];
-    return {lat:d.ubicacion.lat,lon:d.ubicacion.lon,label:d.nomenclatura||street+', '+district+', Buenos Aires'};
+    return {lat:d.ubicacion.lat,lon:d.ubicacion.lon,label:[d.nomenclatura||street+', '+district+', Buenos Aires',d.localidad_censal?.nombre].filter(Boolean).join(' · ')};
   })();
   deliveryGeoCache.set(key,p);
   try{return await p}catch(e){deliveryGeoCache.delete(key);throw e}
@@ -432,14 +433,16 @@ function appendDeliveryRoute(delivery,address) {
   const button=element('button','Verificar dirección y distancia');
   button.type='button';
   if(!district) button.disabled=true;
+  const resultKey=foldAddress(raw);
+  function showResult(result){info.textContent=result.text;route.href=result.href;route.textContent=result.link;}
+  if(deliveryResults.has(resultKey)) showResult(deliveryResults.get(resultKey));
   button.onclick=async()=>{
     button.disabled=true;info.textContent='Buscando calle, altura y radio desde La Colorada…';
     try{
       const [origin,destination]=await Promise.all([resolveDeliveryAddress('Blanco Encalada 2229','San Isidro'),resolveDeliveryAddress(raw,district)]);
       const km=deliveryKm(origin,destination);
-      info.textContent=destination.label+' · '+km.toLocaleString('es-AR',{maximumFractionDigits:1,minimumFractionDigits:1})+' km en línea recta · '+deliveryZone(km)+' (ubicación estimada por Georef)';
-      route.href=deliveryMapsLink(destination.lat+','+destination.lon);
-      route.textContent='Abrir ruta en Maps · comprobar km por calle';
+      const result={text:destination.label+' · '+km.toLocaleString('es-AR',{maximumFractionDigits:1,minimumFractionDigits:1})+' km en línea recta · '+deliveryZone(km)+' (ubicación estimada por Georef)',href:deliveryMapsLink(destination.lat+','+destination.lon),link:'Abrir ruta en Maps · comprobar km por calle'};
+      deliveryResults.set(resultKey,result);showResult(result);
     }catch(e){info.textContent='No se pudo verificar la altura o distancia. Revisá la localidad antes de salir.';route.href=deliveryMapsLink(scoped);route.textContent='Abrir ruta sin verificar (revisar destino)';}
     finally{button.disabled=false;}
   };
