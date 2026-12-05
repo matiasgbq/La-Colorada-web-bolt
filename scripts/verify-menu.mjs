@@ -67,12 +67,15 @@ console.log(`✅ ${dishes.length} platos: códigos, assets, excepciones y flujo 
 // The public exports must derive from the same product source, including addon rules.
 const siteData = load(readFileSync('src/site-data.ts', 'utf8'));
 const discovery = load(readFileSync('src/discovery.ts', 'utf8'));
+const designCredit = load(readFileSync('vite/designCredit.ts', 'utf8'), { '../src/site-data': siteData });
 const catalogModule = load(readFileSync('vite/catalog.ts', 'utf8'), {
+  './designCredit': designCredit,
   '../src/data': menuData, '../src/site-data': siteData, '../src/catalog': catalogRules,
   '../src/discovery': discovery,
 });
-const blog = load(readFileSync('vite/blog.ts', 'utf8'), { '../src/site-data': siteData, './catalog': catalogModule });
+const blog = load(readFileSync('vite/blog.ts', 'utf8'), { './designCredit': designCredit, '../src/site-data': siteData, './catalog': catalogModule });
 const siteArtifacts = load(readFileSync('vite/siteArtifacts.ts', 'utf8'), {
+  './designCredit': designCredit,
   './previewReview': load(readFileSync('vite/previewReview.ts', 'utf8')), './blog': blog, './catalog': catalogModule, '../src/discovery': discovery, '../src/data': menuData,
   '../src/site-data': siteData, '../src/catalog': catalogRules,
   '../src/types': load(readFileSync('src/types.ts', 'utf8')),

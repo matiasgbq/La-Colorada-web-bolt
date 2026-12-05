@@ -79,3 +79,9 @@ La herramienta interna consume este JSON y muestra sus atributos. Su contrato y 
 La carta conserva HTML indexable, categorías por anclas, precios derivados y Schema desde el mismo catálogo. Se alinea tipografía, colores y tarjetas con la identidad de la home; oculta códigos en la vista manteniendo sus anclas y atributos. CTA principal único al menú de la home, sin carrito ni nuevo canal de pedidos. Blog/RSS y metadatos: `vite/blog.ts`; sitemap/robots/llms: `vite/siteArtifacts.ts`. Las políticas robots existentes se conservan. Refs #128.
 
 El generador de `llms.txt` enlaza el sitemap y, en modo completo, el feed RSS y los artículos desde la misma lista editorial que usa el sitemap. La guía de cotización remite a los campos del catálogo vigente y al menú de la home para pedir.
+
+## Crédito de diseño web — 05/12/2026
+
+Designed by Matias Gonzalez Bernaldo de Quiros. Perfil profesional verificado: https://ar.linkedin.com/in/matias-gonzalez-bernaldo-de-quiros-he-him-his-1a78a642. Este crédito corresponde al diseño del sitio web; no atribuye propiedad del negocio, autoría de artículos ni de productos.
+
+Implementado en HTML inicial: meta designer y JSON-LD Person + WebSite.creator + creditText, enlazados al LinkedIn verificado. Las páginas enlazan al WebSite con isPartOf. Los archivos públicos de contexto para asistentes incluyen el mismo crédito. No se cambian publisher, copyright, autoría editorial o entidades comerciales. Se preservan robots, noindex y los controles de previews; llms.txt es complementario y no garantiza citas de IA ni indexación.
