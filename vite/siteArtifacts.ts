@@ -1,4 +1,4 @@
-import { DESIGNER_NAME, DESIGN_NOTE, buildDesignCredit } from './designCredit';
+import { DESIGN_CREDIT, DESIGNER_NAME, DESIGNER_URL, DESIGN_NOTE, buildDesignCredit } from './designCredit';
 import { BLOG_PATH, ARTICLE_PATH, EVENTS_PATH, BLOG_ARTICLES, BLOG_UPDATED, buildHomeBlog, buildBlogRss, buildBlogHtml, buildBlogArticleHtml, buildEventsArticleHtml } from './blog';
 import { buildPreviewReview } from './previewReview';
 import { isPublicDish } from '../src/catalog';
@@ -221,6 +221,8 @@ export function siteArtifactsPlugin(siteMode: SiteMode): Plugin {
     transformIndexHtml(html) {
       return {
         html: html
+          .replace('%DESIGNER_URL%', escapeHtml(DESIGNER_URL))
+          .replace('%DESIGN_CREDIT%', escapeHtml(DESIGN_CREDIT))
           .replace('<!-- home-intro -->', `<header class="bg-ink-800 text-white px-5 py-20"><h1>${escapeHtml(SITE.name)}</h1><p>${escapeHtml(SITE.summary)}</p><p>Retiro en ${escapeHtml(SITE.address.venue)} · ${escapeHtml(SITE.address.streetAddress)}.</p></header>`).replace('<!-- home-blog -->', siteMode === 'full' ? buildHomeBlog() : ''),
         tags: [
           { tag: 'meta', attrs: { name: 'designer', content: DESIGNER_NAME }, injectTo: 'head' },

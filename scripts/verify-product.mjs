@@ -182,6 +182,9 @@ const designerUrl = 'https://ar.linkedin.com/in/matias-gonzalez-bernaldo-de-quir
 for (const [, url] of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)) {
   const path = new URL(url).pathname;
   const pageHtml = readRequiredFile(path === '/' ? 'index.html' : `${path.slice(1)}index.html`);
+  const footerHtml = pageHtml.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/)?.[1] ?? '';
+  const visibleCredit = `href="${designerUrl}"`;
+  assert(footerHtml.includes(visibleCredit) && footerHtml.includes(`Designed by ${designerName}</a>`), `Sin firma visible en el HTML inicial: ${url}`);
   assert(pageHtml.includes(`name="designer" content="${designerName}"`), `Sin meta designer: ${url}`);
   const nodes = [...pageHtml.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
     .flatMap(([, json]) => { const data = JSON.parse(json); return data['@graph'] ?? [data]; });
