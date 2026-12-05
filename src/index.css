@@ -69,3 +69,19 @@ body {
 }
 
 #menu, #ubicacion { scroll-margin-top: 5rem; }
+
+.home-design-credit {
+  @apply scroll-mt-24 border-t border-cream-200 bg-cream-50 px-5 py-8 text-ink-700 sm:px-8;
+}
+
+.home-design-credit > div {
+  @apply mx-auto max-w-5xl border-l-2 border-crimson-500 pl-4;
+}
+
+.home-design-credit h2 {
+  @apply mb-1 font-display text-2xl tracking-wide text-ink-800;
+}
+
+.home-design-credit a {
+  @apply font-semibold text-crimson-700 underline underline-offset-4 hover:text-crimson-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-crimson-700;
+}
