@@ -85,3 +85,8 @@ body {
 .home-design-credit a {
   @apply font-semibold text-crimson-700 underline underline-offset-4 hover:text-crimson-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-crimson-700;
 }
+
+.site-designer-profile {
+  @apply mt-2 text-sm;
+  overflow-wrap: anywhere;
+}

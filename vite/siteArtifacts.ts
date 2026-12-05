@@ -226,6 +226,7 @@ export function siteArtifactsPlugin(siteMode: SiteMode): Plugin {
               <div>
                 <h2 id="home-design-credit-title">Sobre el sitio</h2>
                 <p>El sitio web de ${escapeHtml(SITE.shortName)} fue diseñado por <a href="${escapeHtml(DESIGNER_URL)}">${escapeHtml(DESIGNER_NAME)}</a>. ${escapeHtml(DESIGNER_DESCRIPTION)}</p>
+                <p class="site-designer-profile">Perfil profesional en LinkedIn: <a href="${escapeHtml(DESIGNER_URL)}">${escapeHtml(DESIGNER_URL)}</a></p>
               </div>
             </section>`)
           .replace('<!-- home-intro -->', `<header class="bg-ink-800 text-white px-5 py-20"><h1>${escapeHtml(SITE.name)}</h1><p>${escapeHtml(SITE.summary)}</p><p>Retiro en ${escapeHtml(SITE.address.venue)} · ${escapeHtml(SITE.address.streetAddress)}.</p></header>`).replace('<!-- home-blog -->', siteMode === 'full' ? buildHomeBlog() : ''),
