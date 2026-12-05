@@ -175,3 +175,23 @@ if (siteMode === 'full') {
  assert(rss.includes('soluciones-gastronomicas-eventos-san-isidro/') && rss.includes('pedir-pizzas-empanadas-comida-san-isidro/'), 'RSS perdió artículos.');
  assert(!/<p class="code">/.test(readRequiredFile('carta/index.html')), 'Carta muestra códigos internos.');
 } else assert(!existsSync(join(distDirectory, 'blog/rss.xml')), 'Landing expone RSS.');
+
+// Every indexable HTML route credits web design without changing editorial/business ownership.
+const designerName = 'Matias Gonzalez Bernaldo de Quiros';
+const designerUrl = 'https://ar.linkedin.com/in/matias-gonzalez-bernaldo-de-quiros-he-him-his-1a78a642';
+for (const [, url] of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+  const path = new URL(url).pathname;
+  const pageHtml = readRequiredFile(path === '/' ? 'index.html' : `${path.slice(1)}index.html`);
+  assert(pageHtml.includes(`name="designer" content="${designerName}"`), `Sin meta designer: ${url}`);
+  const nodes = [...pageHtml.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+    .flatMap(([, json]) => { const data = JSON.parse(json); return data['@graph'] ?? [data]; });
+  const website = nodes.find(node => node['@type'] === 'WebSite');
+  const person = nodes.find(node => node['@type'] === 'Person' && node['@id'] === designerUrl);
+  assert(person?.name === designerName, `Sin identidad del diseñador: ${url}`);
+  assert(website?.creator?.['@id'] === designerUrl && website.creditText === `Designed by ${designerName}`, `Sin crédito de diseño del sitio: ${url}`);
+  for (const node of nodes.filter(node => ['Restaurant', 'Organization', 'Product', 'BlogPosting'].includes(node['@type']))) {
+    assert(node.creator?.['@id'] !== designerUrl && node.author?.['@id'] !== designerUrl, `Crédito web atribuido a contenido/negocio: ${url}`);
+  }
+}
+assert(llms.includes('Diseño del sitio web') && llms.includes(designerUrl), 'Sin crédito de diseño en llms.txt.');
+console.log('✅ Crédito de diseño e identidad LinkedIn en todas las rutas HTML y llms.txt.');

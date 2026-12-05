@@ -1,3 +1,4 @@
+import { DESIGNER_NAME, DESIGN_NOTE, buildDesignCredit } from './designCredit';
 import { BLOG_PATH, ARTICLE_PATH, EVENTS_PATH, BLOG_ARTICLES, BLOG_UPDATED, buildHomeBlog, buildBlogRss, buildBlogHtml, buildBlogArticleHtml, buildEventsArticleHtml } from './blog';
 import { buildPreviewReview } from './previewReview';
 import { isPublicDish } from '../src/catalog';
@@ -111,6 +112,8 @@ export function buildLlmsTxt(siteMode: SiteMode) {
 
 > ${SITE.summary}
 
+${DESIGN_NOTE}
+
 ${SITE.shortName} ofrece pizzas, empanadas y comidas caseras para retirar o pedir por WhatsApp. También prepara opciones para vegetarianos o veganos, ensaladas a medida, almuerzos de oficina y pedidos programados.
 
 - Sitio oficial: ${SITE.url}/.
@@ -219,6 +222,7 @@ export function siteArtifactsPlugin(siteMode: SiteMode): Plugin {
       return {
         html: html.replace('<!-- home-intro -->', `<header class="bg-ink-800 text-white px-5 py-20"><h1>${escapeHtml(SITE.name)}</h1><p>${escapeHtml(SITE.summary)}</p><p>Retiro en ${escapeHtml(SITE.address.venue)} · ${escapeHtml(SITE.address.streetAddress)}.</p></header>`).replace('<!-- home-blog -->', siteMode === 'full' ? buildHomeBlog() : ''),
         tags: [
+          { tag: 'meta', attrs: { name: 'designer', content: DESIGNER_NAME }, injectTo: 'head' },
           { tag: 'meta', attrs: { name: 'robots', content: `${preview ? 'noindex,follow,' : ''}max-image-preview:large` }, injectTo: 'head' as const },
           ...(siteMode === 'full' ? [{ tag: 'link', attrs: { rel: 'alternate', type: 'application/json', href: CATALOG_PATH }, injectTo: 'head' as const }] : []),
           { tag: 'meta', attrs: { name: 'description', content: SITE.metaDescription }, injectTo: 'head' },
@@ -253,6 +257,7 @@ export function siteArtifactsPlugin(siteMode: SiteMode): Plugin {
             children: safeJson(buildRestaurantJsonLd(siteMode)),
             injectTo: 'head',
           },
+          { tag: 'script', attrs: { type: 'application/ld+json' }, children: safeJson(buildDesignCredit('/', SITE.htmlTitle)), injectTo: 'head' },
         ],
       };
     },
