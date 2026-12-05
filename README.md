@@ -80,4 +80,4 @@ Para volver temporalmente a `landing`, cambiar la variable a `VITE_SITE_MODE=lan
 
 ## Firma del footer — 05/12/2026
 
-El footer público incluye `Designed by Matias Gonzalez Bernaldo de Quiros` con enlace a [Designed by Matias Gonzalez Bernaldo de Quiros](https://ar.linkedin.com/in/matias-gonzalez-bernaldo-de-quiros-he-him-his-1a78a642), verificado por el perfil público de LinkedIn (nombre y proyecto La Colorada). Es un crédito personal de diseño, sin atribución de propiedad empresarial. Mantiene colores del sitio, foco visible, texto subrayado y adaptación móvil; no incorpora servicios, scripts ni costos adicionales.
+Los footers públicos de inicio, carta, especialidades y blog incluyen `Designed by Matias Gonzalez Bernaldo de Quiros` con enlace a [Designed by Matias Gonzalez Bernaldo de Quiros](https://ar.linkedin.com/in/matias-gonzalez-bernaldo-de-quiros-he-him-his-1a78a642), verificado por el perfil público de LinkedIn (nombre y proyecto La Colorada). Es un crédito personal de diseño, sin atribución de propiedad empresarial. Mantiene colores del sitio, foco visible, texto subrayado y adaptación móvil; no incorpora servicios, scripts ni costos adicionales.
