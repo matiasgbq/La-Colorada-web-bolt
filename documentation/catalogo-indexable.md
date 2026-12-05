@@ -85,3 +85,5 @@ El generador de `llms.txt` enlaza el sitemap y, en modo completo, el feed RSS y 
 Designed by Matias Gonzalez Bernaldo de Quiros. Perfil profesional verificado: https://ar.linkedin.com/in/matias-gonzalez-bernaldo-de-quiros-he-him-his-1a78a642. Este crédito corresponde al diseño del sitio web; no atribuye propiedad del negocio, autoría de artículos ni de productos.
 
 Implementado en HTML inicial: meta designer y JSON-LD Person + WebSite.creator + creditText, enlazados al LinkedIn verificado. Las páginas enlazan al WebSite con isPartOf. Los archivos públicos de contexto para asistentes incluyen el mismo crédito. No se cambian publisher, copyright, autoría editorial o entidades comerciales. Se preservan robots, noindex y los controles de previews; llms.txt es complementario y no garantiza citas de IA ni indexación.
+
+La portada incorpora «Sobre el sitio» al HTML inicial de la portada, entre el blog y el pie. El texto identifica a Matías como diseñador de la web y su nombre enlaza al perfil profesional. La descripción profesional también figura en el nodo Person y en llms.txt, con el mismo LinkedIn.
