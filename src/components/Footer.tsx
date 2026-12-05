@@ -39,6 +39,9 @@ export function Footer() {
         <p className="text-xs text-white/40">
           © {new Date().getFullYear()} La Colorada. Todos los derechos reservados.
         </p>
+        <p className="text-xs text-white/70">
+          <a href="https://ar.linkedin.com/in/matias-gonzalez-bernaldo-de-quiros-he-him-his-1a78a642" lang="en" className="underline underline-offset-4 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Designed by Matias Gonzalez Bernaldo de Quiros</a>
+        </p>
       </div>
     </footer>
   );
