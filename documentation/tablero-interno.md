@@ -55,3 +55,8 @@ No se verificaron métricas de GA4, indexación efectiva de Google ni la ficha d
 - PR #119 incorporó al panel interno una sección plegable «Pizza mitad y mitad» para pedidos de mostrador.
 - Refinamiento posterior: regla única **50 % de cada variedad**, sin regla alternativa del precio más alto y sin incluir fainá. Se conserva el precio de cada renglón al agregarlo; sin histórico de pedidos ni sincronización con cocina.
 - Los Issues #8, #24, #29 y #120 expresan posibles próximos desarrollos; no equivalen a funcionalidades publicadas.
+
+
+## Métricas web — 05/12/2026 · propuesta en rama (#147)
+
+El módulo `/metricas.html` añade una entrada independiente desde la central, sin cambiar pedidos, cocina o catálogo. MVP: importar localmente un JSON `lc-web-metrics-v1` de Search Console (propiedad `sc-domain:lacoloradacocina.com.ar`, `periods` con `from`, `to`, `clicks`, `impressions`, `ctr` decimal, `position`); acepta períodos de 7 y 28 días y compara rangos consecutivos equivalentes. No conserva datos al recargar ni hace solicitudes de red de métricas. Sin datos se muestra —, no cero. No se publican cifras privadas ni secretos porque la central no exige login. GA4, QR y ventas atribuibles aparecen como pendientes, no datos simulados. Siguiente corte: autenticar personal y conectar lectura de agregados con evidencia de fecha, fuente y cobertura. Refs #79, #107, #128, #138. Requiere revisar preview, CI y autorización de merge; no implica despliegue en producción.

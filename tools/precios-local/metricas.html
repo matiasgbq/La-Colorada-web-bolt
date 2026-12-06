@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Métricas web | La Colorada</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/metricas.css">
+  <script src="/metricas.js" defer></script>
+</head>
+<body><main class="metrics-page">
+  <header><p class="brand">LA COLORADA</p><h1>Métricas web</h1>
+  <p>Descubrimiento, visitas, intención de compra y pedidos confirmados.</p>
+  <nav class="ops-nav"><a href="/">Central de pedidos</a><a href="https://lacoloradacocina.com.ar/">Web comercial</a></nav></header>
+  <section><h2>Período y datos</h2><div class="metrics-content">
+    <p>Primera versión: importar una lectura agregada de Search Console en formato JSON. Los datos se muestran únicamente en esta pestaña y se pierden al cerrar o recargar. No se envían ni se guardan en el servidor.</p>
+    <label for="snapshot">Importar reporte privado (.json)</label><input type="file" id="snapshot" accept=".json,application/json">
+    <label for="period">Período disponible</label><select id="period" disabled><option value="">Sin datos importados</option></select>
+    <p id="metrics-status" role="status">Sin datos importados; no equivale a cero.</p>
+    <p id="metrics-period"></p>
+  </div></section>
+  <section><h2>1 · Descubrimiento en Google</h2><div class="metrics-content">
+    <div class="metrics-grid">
+      <article><h3>Impresiones</h3><output id="impressions">—</output><small>Apariciones en Google</small></article>
+      <article><h3>Clics</h3><output id="clicks">—</output><small>Clics desde resultados</small></article>
+      <article><h3>CTR</h3><output id="ctr">—</output><small>Clics / impresiones</small></article>
+      <article><h3>Posición media</h3><output id="position">—</output><small>Menor número = mejor posición</small></article>
+    </div><p id="metrics-comparison">Comparación: sin datos.</p>
+    <p>Fuente: <a href="https://search.google.com/search-console">Google Search Console</a>. Los días recientes pueden estar incompletos; esto no prueba indexación individual.</p>
+  </div></section>
+  <section><h2>2 · Visitas e intención</h2><div class="metrics-content">
+    <div class="metrics-grid">
+      <article><h3>Usuarios / sesiones</h3><output>—</output><small>GA4 · acceso pendiente</small></article>
+      <article><h3>Blog → menú</h3><output>—</output><small>blog_cta_click · recepción real pendiente</small></article>
+      <article><h3>Contactos WhatsApp</h3><output>—</output><small>Clics no equivalen a ventas</small></article>
+      <article><h3>QR del volante</h3><output>—</output><small>Campaña /v1 · pendiente #138</small></article>
+    </div><p>Fuente prevista: <a href="https://analytics.google.com/">Google Analytics</a>. No hay datos GA4 conectados a este módulo.</p>
+  </div></section>
+  <section><h2>3 · Resultado comercial</h2><div class="metrics-content"><div class="metrics-grid">
+    <article><h3>Pedidos web confirmados</h3><output>—</output><small>Atribución pendiente</small></article>
+    <article><h3>Clientes nuevos</h3><output>—</output><small>Identificación y deduplicación pendientes</small></article>
+    <article><h3>Ventas atribuibles</h3><output>—</output><small>Solo pedidos confirmados; sin estimaciones</small></article>
+    </div><p>Fuente prevista: central de pedidos, con acceso autorizado. No se consultan ni modifican pedidos en esta versión.</p></div></section>
+</main></body></html>
