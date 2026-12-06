@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Cuenta y ChatGPT | La Colorada</title>
+  <link rel="stylesheet" href="/style.css?v=20261125-4">
+  <style>
+    .account-page {max-width: 42rem; margin: auto;}
+    .account-card {padding: 1rem; scroll-margin-top: 1rem;}
+    .account-card h2 {margin: -1rem -1rem 1rem;}
+    .account-form {display: grid; gap: .65rem;}
+    .account-card p {line-height: 1.5; overflow-wrap: anywhere;}
+    .account-actions {display: flex; flex-wrap: wrap; gap: .65rem; align-items: center;}
+    .account-action {display: inline-block; padding: .7rem .9rem; min-height: 44px; color: white; background: #a42424; border-radius: .4rem; text-decoration: none;}
+    .account-muted {color: #625653; font-size: .9rem;}
+    .account-endpoint {font: inherit; width: 100%; font-size: .85rem;}
+    .account-card [hidden] {display:none!important;}
+  </style>
+  <script src="/account.js?v=1" type="module"></script>
+</head>
+<body>
+  <main class="account-page">
+    <header><p class="brand">LA COLORADA</p><h1>Mi cuenta</h1>
+    <p>Identificación opcional y conexión de asistentes.</p>
+    <nav class="ops-nav"><a href="/">Volver a la central</a><a href="/cocina.html">Vista cocina</a></nav></header>
+    <section class="account-card" id="cuenta">
+      <h2>Iniciar sesión</h2>
+      <p>Si ya tenés una cuenta habilitada en el sistema de autenticación, ingresá con tu correo y contraseña.</p>
+      <p class="account-muted">El acceso de cocina y reparto por enlace sigue funcionando sin iniciar sesión. Esta identificación no concede permisos de operación al MCP.</p>
+      <form id="lc-login" class="account-form" method="post" autocomplete="on">
+        <label for="lc-email">Correo electrónico</label>
+        <input id="lc-email" type="email" autocomplete="username" required>
+        <label for="lc-password">Contraseña</label>
+        <input id="lc-password" type="password" autocomplete="current-password" required>
+        <button id="lc-submit" type="submit" disabled>Ingresar</button>
+      </form>
+      <div id="lc-session" hidden>
+        <p><strong>Identidad verificada:</strong> <span id="lc-user"></span></p>
+        <p class="account-muted">Sesión temporal en esta pantalla. Los permisos del conector se habilitan por separado.</p>
+        <button id="lc-logout" type="button">Cerrar sesión</button>
+      </div>
+      <p id="lc-login-status" role="status" aria-live="polite">Cargando…</p>
+      <noscript>Activá JavaScript para iniciar sesión. La central sigue disponible desde el enlace superior.</noscript>
+    </section>
+    <section class="account-card" id="chatgpt">
+      <h2>Conectar ChatGPT</h2>
+      <p><strong>La Colorada OS — Central de Pedidos</strong></p>
+      <p>El conector permitirá cotizar y crear pedidos, registrar pagos y actualizar estados desde ChatGPT.</p>
+      <p><strong>Estado:</strong> servidor desplegado; OAuth, autorización de operadores y pruebas pendientes. Iniciar sesión aquí no activa el conector automáticamente.</p>
+      <div class="account-actions"><a class="account-action" href="https://chatgpt.com/plugins/plugins_6b0e1e9dc16c8191bedd391125e4721a" target="_blank" rel="noopener noreferrer">Abrir plugin privado</a></div>
+      <p class="account-muted">El plugin actual es personal. Para Lucho se debe habilitar el mismo servidor desde el espacio Business y autorizar su identidad.</p>
+      <label for="lc-mcp-url">URL del servidor MCP</label>
+      <input class="account-endpoint" id="lc-mcp-url" type="text" value="https://gwvaixuymtctmzrfoewl.supabase.co/functions/v1/la-colorada-mcp" readonly>
+      <button id="lc-copy" type="button">Copiar URL</button>
+      <p id="lc-copy-status" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+</body>
+</html>
