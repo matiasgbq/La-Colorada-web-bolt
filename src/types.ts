@@ -26,6 +26,8 @@ export type Dish = {
   saladAddon?: { code: string; name: string; price: number };
   img: string;
   imgFit?: 'cover' | 'contain';
+  promo?: { people: string; regularPrice: number; empanadas: number; pizzas: string[] };
+  promoChoices?: Record<string, number>;
 };
 
 export type CartItem = {

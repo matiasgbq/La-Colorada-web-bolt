@@ -51,6 +51,7 @@ export function buildCatalog() {
         available: dish.available ?? null,
         availability: dish.available === true ? 'available' : 'unknown',
         ...(dish.tag ? { label: dish.tag } : {}),
+        ...(dish.promo ? { promo: dish.promo } : {}),
         addons: dish.saladAddon ? [{
           ...dish.saladAddon, currency: 'ARS', optional: true, requiresParent: true,
         }] : [],

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X, MessageCircle, Check } from 'lucide-react';
 import type { CartItem } from '../types';
 import { formatARS } from '../cart';
@@ -17,6 +17,11 @@ export function OrderModal({
   waUrl: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [address, setAddress] = useState('');
+  const [payment, setPayment] = useState('');
+  const [notes, setNotes] = useState('');
+  const url = new URL(waUrl);
+  url.searchParams.set('text', (url.searchParams.get('text') ?? '') + '\nDirección / retiro: ' + (address.trim() || 'A coordinar') + '\nMedio de pago: ' + (payment.trim() || 'A coordinar') + (notes.trim() ? '\nAclaraciones: ' + notes.trim() : ''));
   useEffect(() => {
     const dialog = ref.current;
     if (!open || !dialog) return;
@@ -75,13 +80,25 @@ export function OrderModal({
             </span>
           </div>
 
+          <div className="space-y-3 mb-5">
+            <p className="font-bold text-crimson-700 text-sm">Delivery gratis en zona. Confirmá cobertura con el local.</p>
+            <label className="block text-sm font-semibold">Dirección, localidad o retiro
+              <input value={address} onChange={e => setAddress(e.target.value)} maxLength={180} placeholder="Calle, número, localidad, piso/depto" className="block w-full mt-1 p-3 rounded-xl ring-1 ring-ink-200 font-normal" />
+            </label>
+            <label className="block text-sm font-semibold">Medio de pago a consultar
+              <input value={payment} onChange={e => setPayment(e.target.value)} maxLength={80} placeholder="A coordinar con el local" className="block w-full mt-1 p-3 rounded-xl ring-1 ring-ink-200 font-normal" />
+            </label>
+            <label className="block text-sm font-semibold">Aclaraciones (opcional)
+              <textarea value={notes} onChange={e => setNotes(e.target.value)} maxLength={250} className="block w-full mt-1 p-3 rounded-xl ring-1 ring-ink-200 font-normal" />
+            </label>
+          </div>
           <div className="flex items-center gap-2 text-xs text-ink-400 mb-5">
             <Check className="w-4 h-4 text-green-600" />
-            Se abrirá WhatsApp con el mensaje ya armado.
+            Se abrirá WhatsApp con el mensaje listo. Envialo y esperá la confirmación del local.
           </div>
 
           <a
-            href={waUrl}
+            href={url.href}
             data-contact-event="whatsapp_click"
             data-contact-position="order_modal"
             target="_blank"

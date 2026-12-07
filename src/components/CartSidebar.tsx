@@ -4,6 +4,7 @@ import { useCart, formatARS } from '../cart';
 import { WHATSAPP_NUMBER } from '../data';
 import { OrderModal } from './OrderModal';
 import { buildOrderText } from '@/cart-items';
+import { campaignId } from '@/analytics';
 
 export function CartSidebar() {
   const { items, total, count, isOpen, setOpen, setQty, remove, clear, validate, validating, notices } = useCart();
@@ -155,7 +156,7 @@ export function CartSidebar() {
         }}
         items={items}
         total={total}
-        waUrl={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildOrderText(items))}`}
+        waUrl={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildOrderText(items) + (campaignId() ? '\nOrigen: Volante 1' : ''))}`}
       />
     </>
   );

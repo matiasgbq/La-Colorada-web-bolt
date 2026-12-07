@@ -6,6 +6,7 @@ import type { CategoryId } from '../data';
 import type { Dish } from '../types';
 import { useCart, formatARS } from '../cart';
 import { useReveal } from '../hooks';
+import { PromoCard } from './PromoCard';
 
 type SearchResult = Dish & { category: string };
 
@@ -19,7 +20,7 @@ const normalizeSearchText = (value: string) =>
 const currentLayout = import.meta.env.DEV && new URLSearchParams(window.location.search).get('menu') === 'actual';
 
 export function MenuSection() {
-  const [cat, setCat] = useState<CategoryId>('pizzas');
+  const [cat, setCat] = useState<CategoryId>(() => window.location.hash === '#promos' || new URLSearchParams(window.location.search).get('categoria') === 'promos' ? 'promos' : 'pizzas');
   const [expanded, setExpanded] = useState(false);
   const [overview, setOverview] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -88,6 +89,7 @@ export function MenuSection() {
           </p>
         </div>
 
+        <p id="promos" className="scroll-mt-24 mb-5 text-center font-bold text-crimson-700">Delivery gratis en zona · Consultá cobertura con el local</p>
         {/* Search bar */}
         <div className="max-w-xl mx-auto mb-8">
           <div className="relative">
@@ -198,7 +200,7 @@ export function MenuSection() {
             visible ? 'animate-floatUp' : 'opacity-0'
           }`}
         >
-          {dishes.map((dish, index) => (
+          {dishes.map((dish, index) => dish.promo ? <PromoCard key={dish.id} dish={dish} /> : (
             <article
               key={dish.id}
               ref={!searching && canExpand && index === featured.length ? firstExtraRef : undefined}

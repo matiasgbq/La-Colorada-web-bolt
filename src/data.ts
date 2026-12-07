@@ -1,5 +1,5 @@
 import type { Dish, Review } from './types';
-import { Pizza, Flame, UtensilsCrossed, Salad, Sandwich, Soup } from 'lucide-react';
+import { Pizza, Flame, UtensilsCrossed, Salad, Sandwich, Soup, Gift } from 'lucide-react';
 
 export {
   ADDRESS,
@@ -30,6 +30,7 @@ export const IMG = {
 };
 
 export const CATEGORIES = [
+  { id: 'promos', label: 'Promos', icon: Gift },
   { id: 'pizzas', label: 'Pizzas', icon: Pizza },
   { id: 'empanadas', label: 'Empanadas', icon: Flame },
   { id: 'ensaladas', label: 'Ensaladas', icon: Salad },
@@ -45,6 +46,11 @@ export type CategoryId = (typeof CATEGORIES)[number]['id'];
 export const TART_SALAD_ADDON = { code: 'ADI001', name: 'Ensalada para tarta', price: 2500 };
 
 export const MENU: Record<CategoryId, Dish[]> = {
+  promos: [
+    { id: 'promo-1', code: 'PRO001', name: 'Promo 1 · Muzzarella + 6 empanadas', desc: 'Una pizza grande de muzzarella y 6 empanadas a elección.', price: 35000, img: '/images/menu/pizzas/01-pizza-de-muzzarella.webp', promo: { people: '2–3 personas', regularPrice: 40000, empanadas: 6, pizzas: ['PIZ001'] } },
+    { id: 'promo-2', code: 'PRO002', name: 'Promo 2 · Napolitana + Fugazzeta', desc: 'Dos pizzas grandes: napolitana y fugazzeta.', price: 45000, img: '/images/menu/pizzas/11-pizza-napolitana.webp', promo: { people: '3–4 personas', regularPrice: 52000, empanadas: 0, pizzas: ['PIZ011', 'PIZ015'] } },
+    { id: 'promo-3', code: 'PRO003', name: 'Promo 3 · Jamón y Morrón + 12 empanadas', desc: 'Una pizza grande de jamón y morrón y 12 empanadas a elección.', price: 55000, img: '/images/menu/pizzas/07-pizza-de-muzza-jamon-y-morron.webp', promo: { people: '4–5 personas', regularPrice: 66000, empanadas: 12, pizzas: ['PIZ006'] } },
+  ],
   pizzas: [
     { id: 'muzzarella', code: 'PIZ001', primaryOrder: 1, vegetarian: true, name: 'Muzzarella', desc: 'Salsa de tomate, mozzarella y orégano.', price: 22000, tag: 'La más pedida', img: '/images/menu/pizzas/01-pizza-de-muzzarella.webp' },
     { id: 'muzz-albahaca', code: 'PIZ002', primaryOrder: 5, vegetarian: true, name: 'Muzzarella y Albahaca', desc: 'Mozzarella con albahaca.', price: 24000, img: '/images/menu/pizzas/02-pizza-de-muzza-y-albahaca.webp' },

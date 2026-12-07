@@ -1,2 +1,5 @@
 # QR impreso de oficinas: conservar /o aunque cambie el destino.
 /o /?utm_source=qr&utm_medium=offline&utm_campaign=oficinas#menu 302
+
+# Volante 1: mantener URL impresa estable.
+/v1 /?utm_source=qr&utm_medium=offline&utm_campaign=volante_v1&categoria=promos#promos 302
