@@ -148,3 +148,27 @@ table:has(.order-actions) th:last-child { width: 8.25rem; }
 
 .delivery-box{display:flex;flex-direction:column;gap:.3rem;margin:.55rem 0;padding:.55rem .65rem;background:#f3eee9;border-left:4px solid #8b2723;border-radius:.25rem}
 .delivery-box a{font-weight:700;color:#7d201d;text-decoration:underline}.delivery-box span{font-size:.84rem;color:#625653}
+
+
+/* #150 — compact active-order board; preserve status groups without horizontal scrolling. */
+.active-order-board{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;overflow:visible;gap:.5rem;padding:.65rem}
+.order-lane{grid-column:1/-1;min-width:0}
+.order-lane h3{padding:.4rem .65rem;font-size:.92rem}
+.order-lane-stack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;padding:.5rem;align-items:start}
+.order-lane-stack .active-order-card{margin:0;min-width:0;padding:.55rem .65rem;overflow-wrap:anywhere}
+.order-lane-empty{grid-column:auto}
+.order-lane-empty .order-lane-stack{display:none}
+.active-order-card .active-order-head{gap:.4rem;flex-wrap:wrap}
+.active-order-card .active-order-head strong{font-size:1.05rem}
+.active-order-card .order-time{font-size:.84rem}
+.compact-order-mode{margin:.2rem 0;color:#625653;font-size:.85rem}
+.active-order-card ul.compact-order-items{margin:.35rem 0;padding-left:1.05rem;font-size:.92rem;line-height:1.35}
+.compact-order-note{font-size:.85rem;white-space:pre-wrap;background:#fff3d9;padding:.25rem .4rem;border-radius:.25rem}
+.active-order-card .active-order-total{padding-top:.3rem;margin-top:.35rem;font-size:.85rem}
+.active-order-card .active-order-total strong{font-size:1.1rem}
+.compact-order-details{margin-top:.35rem;border-top:1px solid #eee7e3}
+.compact-order-details summary{cursor:pointer;min-height:36px;align-content:center;color:#742323;font-weight:700;font-size:.88rem}
+.compact-order-details[open] summary{margin-bottom:.25rem}
+.compact-order-details .order-state-controls{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1050px){.order-lane-stack{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.active-order-board{grid-template-columns:repeat(2,minmax(0,1fr));padding:.45rem}.order-lane-stack{grid-template-columns:minmax(0,1fr)}.compact-order-details summary{min-height:44px}}
