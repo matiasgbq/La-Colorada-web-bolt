@@ -1,10 +1,35 @@
 import type { CartItem, Dish } from '@/types';
 import { isPublicDish } from './catalog';
 
+export function preparePromoDish(dish: Dish, choices: Record<string, number>, catalog: Dish[]): Dish | null {
+  const promo = dish.promo;
+  if (!promo || !isPublicDish(dish) || !promo.pizzas.every(code => catalog.some(p => p.code === code && isPublicDish(p)))) return null;
+  const entries = Object.entries(choices).filter(([, qty]) => qty !== 0).sort(([a], [b]) => a.localeCompare(b));
+  if (entries.some(([code, qty]) => !/^EMP\d{3}$/.test(code) || code === 'EMP003' ||
+      !Number.isSafeInteger(qty) || qty < 1 || !catalog.some(p => p.code === code && isPublicDish(p))) ||
+      entries.reduce((sum, [, qty]) => sum + qty, 0) !== promo.empanadas) return null;
+  const regular = promo.pizzas.reduce((sum, code) => sum + (catalog.find(p => p.code === code)?.price ?? 0), 0) +
+    entries.reduce((sum, [code, qty]) => sum + qty * (catalog.find(p => p.code === code)?.price ?? 0), 0);
+  if (regular !== promo.regularPrice) return null;
+  const flavors = entries.map(([code, qty]) => qty + '× ' + catalog.find(p => p.code === code)!.name).join(', ');
+  return { ...dish, id: dish.id + '~' + entries.map(([code, qty]) => code + ':' + qty).join(','), name: dish.name + (flavors ? ' (' + flavors + ')' : ''), promoChoices: Object.fromEntries(entries) };
+}
+
 export function reconcileCart(items: CartItem[], catalog: Dish[]) {
   const changes: string[] = [];
   const next: CartItem[] = [];
   for (const item of items) {
+    if (item.dish.promo || item.dish.id.includes('~')) {
+      const parent = catalog.find(d => d.id === item.dish.id.split('~')[0] && d.code === item.dish.code);
+      const dish = parent && preparePromoDish(parent, item.dish.promoChoices ?? {}, catalog);
+      if (!dish || !Number.isSafeInteger(item.qty) || item.qty <= 0 || dish.id !== item.dish.id) {
+        changes.push(item.dish.name + ': la promoción o sus gustos cambiaron; volvé a elegirla.');
+        continue;
+      }
+      if (dish.price !== item.dish.price || dish.name !== item.dish.name || dish.desc !== item.dish.desc) changes.push(dish.name + ': se actualizó la promoción. Revisá el pedido.');
+      next.push({ dish, qty: item.qty });
+      continue;
+    }
     const [parentId, addonCode, extra] = item.dish.id.split('+');
     const current = catalog.find((dish) => dish.id === parentId && dish.code === item.dish.code);
     if (!current || !isPublicDish(current) || extra ||

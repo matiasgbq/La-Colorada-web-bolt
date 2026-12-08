@@ -33,11 +33,17 @@ export function readOrderCatalog(value: unknown): Dish[] {
       if (addon && (typeof addon.code !== 'string' || !/^[A-Z]{3}\d{3}$/.test(addon.code) ||
           typeof addon.name !== 'string' || !validPrice(addon.price) || addon.currency !== 'ARS' ||
           addon.requiresParent !== true || addon.optional !== true)) throw new Error('Adicional inválido');
+      const promo = item.promo;
+      if (promo !== undefined && (!promo || typeof promo.people !== 'string' ||
+          !validPrice(promo.regularPrice) || promo.regularPrice <= item.price ||
+          ![0, 6, 12].includes(promo.empanadas) || !Array.isArray(promo.pizzas) ||
+          !promo.pizzas.length || !promo.pizzas.every((code: unknown) => typeof code === 'string' && /^PIZ\d{3}$/.test(code)))) throw new Error('Promoción inválida');
       dishes.push({
         id: item.id, code: item.code, name: item.name, desc: item.description,
         price: item.price, img: item.image, active: item.active,
         available: item.available ?? undefined,
         includesSalad: item.includesSalad === true,
+        ...(promo ? { promo } : {}),
         ...(addon ? { saladAddon: { code: addon.code, name: addon.name, price: addon.price } } : {}),
       });
     }

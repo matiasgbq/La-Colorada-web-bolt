@@ -131,8 +131,8 @@ for (const field of ['active', 'available']) {
 }
 assert.equal(catalogModule.buildCatalog().categories.flatMap((c) => c.items).some((p) => p.id === first.id), true);
 assert.equal(readOrderCatalog(catalog).length, dishes.length);
-assert.equal(discovery.DISCOVERY_PAGES.filter((p) => !p.vegetarianOnly).length, menuData.CATEGORIES.length);
-for (const category of menuData.CATEGORIES) {
+assert.equal(discovery.DISCOVERY_PAGES.filter((p) => !p.vegetarianOnly).length, menuData.CATEGORIES.length - 1);
+for (const category of menuData.CATEGORIES.filter(c => c.id !== 'promos')) {
   assert.ok(discovery.DISCOVERY_PAGES.some((p) => !p.vegetarianOnly && p.categories.length === 1 && p.categories[0] === category.id));
 }
 for (const page of discovery.DISCOVERY_PAGES) {
@@ -186,3 +186,21 @@ assert.equal(reconcileCart(oldCart, [{ ...tart, saladAddon: undefined }]).items.
 assert.equal(reconcileCart(oldCart, []).items.length, 0);
 assert.equal(reconcileCart(oldCart, [tart]).changes.length, 0);
 console.log('✅ Estados, ocultar/restaurar, lectura de catálogo y cambios de carrito validados.');
+
+const { preparePromoDish } = load(readFileSync('src/cart-items.ts', 'utf8'), { './catalog': catalogRules });
+const promo1 = MENU.promos[0], promo2 = MENU.promos[1], promo3 = MENU.promos[2];
+assert.equal(preparePromoDish(promo1, {EMP001: 5}, dishes), null);
+assert.equal(preparePromoDish(promo1, {EMP003: 6}, dishes), null);
+assert.equal(preparePromoDish(promo1, {EMP001: 7}, dishes), null);
+assert.equal(preparePromoDish(promo1, {EMP001: -1, EMP004: 7}, dishes), null);
+const a = preparePromoDish(promo1, {EMP001: 3, EMP004: 3}, dishes);
+const b = preparePromoDish(promo1, {EMP001: 6}, dishes);
+assert.ok(a && b && a.id !== b.id);
+assert.equal(preparePromoDish(promo2, {}, dishes).price, 45000);
+assert.equal(preparePromoDish(promo3, {EMP004: 12}, dishes).price, 55000);
+assert.equal(cartTotals([{dish: a, qty: 1}, {dish: b, qty: 1}, {dish: tart, qty: 1}]).total, 79000);
+assert.match(buildOrderText([{dish: a, qty: 1}]), /Carne Suave/);
+assert.equal(reconcileCart([{dish: a, qty: 1}], checkedDishes).changes.length, 0);
+assert.equal(reconcileCart([{dish: a, qty: 1}], checkedDishes.filter(d => d.code !== 'EMP004')).items.length, 0);
+assert.ok(readFileSync('public/_redirects', 'utf8').includes('utm_campaign=volante_v1&categoria=promos#promos 302'));
+console.log('✅ Promos: cantidades, gustos excluidos, carrito mixto, validación de catálogo y ruta de campaña.');
