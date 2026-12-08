@@ -534,6 +534,7 @@ async function loadActiveOrders() {
     if (!ordersResponse.ok) throw new Error('No se pudieron consultar los pedidos.');
     const orders = await ordersResponse.json();
     const items = itemsResponse.ok ? await itemsResponse.json() : [];
+    const expandedOrders=new Set(Array.from(ordersList.querySelectorAll('details[data-order-id][open]'),d=>d.dataset.orderId));
     ordersList.replaceChildren();
     ordersCount.textContent = '· ' + orders.length;
     ordersStatus.textContent = orders.length ? 'Todos los pedidos activos permanecen acá hasta Entregado o Cancelado.' : 'No hay pedidos en curso.';
@@ -543,31 +544,39 @@ async function loadActiveOrders() {
     for (const [state,label] of lanes) {
       const lane = element('section',''); lane.className='order-lane';
       const laneOrders=orders.filter(o=>o.estado===state);
+      if(!laneOrders.length) lane.classList.add('order-lane-empty');
       const heading=element('h3', label + ' · ' + laneOrders.length); lane.append(heading);
       const stack=element('div',''); stack.className='order-lane-stack';
       for (const orderData of laneOrders) {
         const card=element('article',''); card.className='active-order-card state-'+state;
+        const lines=items.filter(x=>x.pedido_id===orderData.id);
         const head=element('div',''); head.className='active-order-head';
         const time=element('span',orderData.horario_entrega||'Sin horario'); time.className='order-time';
-        head.append(element('strong',orderData.cliente),time); card.append(head);
-        if(orderData.direccion){const p=element('p',orderData.direccion);p.className='active-order-address';card.append(p)}
+        head.append(element('strong','#'+orderData.id+' · '+orderData.cliente),time); card.append(head);
+        const mode=element('p',isPickup(orderData.direccion||'')?'Retiro en local':orderData.direccion||'Sin dirección');
+        mode.className='compact-order-mode';card.append(mode);
+        const summaryList=element('ul','');summaryList.className='compact-order-items';
+        if(lines.length) for(const line of lines) summaryList.append(element('li',line.cantidad+' × '+line.descripcion+(line.notas?' · '+line.notas:'')));
+        else summaryList.append(element('li','Sin detalle cargado'));
+        card.append(summaryList);
+        if(orderData.notas){const n=element('p','Nota: '+orderData.notas);n.className='active-order-address compact-order-note';card.append(n)}
+        const total=element('div','');total.className='active-order-total';
+        total.append(element('span',orderData.forma_pago||'A cobrar'),element('strong',pesos.format(orderData.total)));card.append(total);
+        const details=document.createElement('details');details.className='compact-order-details';details.dataset.orderId=String(orderData.id);details.open=expandedOrders.has(String(orderData.id));
+        const toggle=element('summary','Detalle y acciones');details.append(toggle);
         const list=element('ul','');
-        const lines=items.filter(x=>x.pedido_id===orderData.id);
         if(lines.length) for(const line of lines) list.append(element('li',line.cantidad+' × '+line.descripcion+' · '+pesos.format(line.precio_unitario)+' c/u · '+pesos.format(line.cantidad*line.precio_unitario)+(line.notas?' · '+line.notas:'')));
         else list.append(element('li','Sin detalle cargado'));
-        card.append(list);
-        if(orderData.notas){const n=element('p','Nota: '+orderData.notas);n.className='active-order-address';card.append(n)}
+        details.append(list);
         const delivery=element('div','');delivery.className='delivery-box';
         const deliveryTitle=element('strong','🛵 Repartidor');delivery.append(deliveryTitle);
         appendDeliveryRoute(delivery,orderData.direccion);
         const deliveryTime=element('span',orderData.horario_entrega?'Entrega: '+orderData.horario_entrega:'Sin horario de entrega');delivery.append(deliveryTime);
-        card.append(delivery);
-        const total=element('div','');total.className='active-order-total';
-        total.append(element('span',orderData.forma_pago||'A cobrar'),element('strong',pesos.format(orderData.total)));card.append(total);
+        details.append(delivery);
         const controls=element('div','');controls.className='order-state-controls';
         for(const [value,textLabel] of ORDER_STATES){const button=actionButton(textLabel,'Cambiar pedido a '+textLabel,()=>updateOrderState(orderData.id,value,button));if(value===orderData.estado){button.classList.add('current');button.setAttribute('aria-current','true')}controls.append(button)}
         const cancel=actionButton('Cancelar','Cancelar pedido',()=>updateOrderState(orderData.id,'cancelado',cancel));cancel.classList.add('cancel-order');controls.append(cancel);
-        card.append(controls); stack.append(card);
+        details.append(controls);card.append(details);stack.append(card);
       }
       if(!laneOrders.length){const empty=element('p','Sin pedidos');empty.className='lane-empty';stack.append(empty)}
       lane.append(stack);ordersList.append(lane);
