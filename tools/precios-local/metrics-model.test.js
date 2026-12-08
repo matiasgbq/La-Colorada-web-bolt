@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {parseReport,previous,rate,geoVisible,project,LOCAL_BOUNDS,inBounds} from "./metrics-model.js";
+const base={schema:"lc-web-metrics-v2",property:"sc-domain:lacoloradacocina.com.ar",gaProperty:"558313622"};
+const p={from:"2026-12-01",to:"2026-12-07",ga4:{sessions:20,contactSessions:4,whatsappClicks:8},campaigns:[{id:"volante_v1",metrics:{sessions:8,promoAdds:3}}],geo:[{city:"A",sessions:5,lat:-34.5,lon:-58.5},{city:"B",sessions:4}]};
+const q={from:"2026-11-24",to:"2026-11-30",ga4:{sessions:0}};
+assert.equal(parseReport({...base,periods:[q,p]})[0],p);
+assert.equal(previous([p,q],p),q);assert.equal(rate(4,20),.2);assert.equal(rate(0,0),null);assert.equal(rate(null,20),null);
+assert.equal(geoVisible(p).length,1);assert.ok(inBounds(p.geo[0],LOCAL_BOUNDS));assert.ok(project(p.geo[0],LOCAL_BOUNDS).every(Number.isFinite));
+assert.throws(()=>parseReport({...base,property:"other",periods:[p]}));
+assert.throws(()=>parseReport({...base,periods:[{...p,ga4:{sessions:2,contactSessions:3}}]}));
+assert.throws(()=>parseReport({...base,periods:[{...p,campaigns:[{id:"bogus",metrics:{sessions:1}}]}]}));
+assert.throws(()=>parseReport({...base,periods:[{...p,geo:[{city:"A",sessions:5,lat:999,lon:0}]}]}));
+assert.throws(()=>parseReport({...base,periods:[p,p]}));
+assert.equal(parseReport({schema:"lc-web-metrics-v1",property:base.property,source:"Google Search Console",periods:[{from:p.from,to:p.to,clicks:0,impressions:0,ctr:null,position:null}]})[0].gsc.clicks,0);
+console.log("OK: modelo, períodos, atribución, privacidad geográfica, datos ausentes y compatibilidad v1");

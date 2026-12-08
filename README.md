@@ -32,6 +32,10 @@ Desde el 18/11/2026, el personal del local usa [Precios y pedido de mostrador](h
 - La lista consulta el [catálogo publicado](https://lacoloradacocina.com.ar/catalogo.json) al abrir, al volver a la pestaña, cada cinco minutos mientras esté visible y al pulsar **Actualizar precios**. Los cambios de precio se hacen en el catálogo.
 - El proyecto separado de Vercel `la-colorada-precios-local` despliega desde `main` con raíz `tools/precios-local`. Después de publicar, verificar que abra la lista, que se puedan agregar platos y que `/api/catalog` entregue datos.
 
+### Métricas web (preview V2, #147)
+
+El módulo `/metricas.html` en la herramienta interna incorpora visualización de tráfico, campañas, SEO, geografía agregada y resultados comerciales mediante informes privados cargados en memoria; sin conexión automática ni datos comerciales publicados. Ver [documentación](documentation/tablero-interno.md).
+
 ### Visión de evolución del panel interno
 
 Esta misma dirección es la base de un futuro **sistema interno de organización y operación del local**, no solamente una calculadora: se busca ordenar la recepción de pedidos, el seguimiento de preparación, retiro y delivery, el trabajo entre mostrador y cocina y la administración autorizada del catálogo. Es una **visión en descubrimiento**, no un diseño cerrado ni funcionalidades ya disponibles. Los flujos, roles, persistencia, impresión y conexiones con WhatsApp se decidirán con Matías y Lucho a partir del uso real.

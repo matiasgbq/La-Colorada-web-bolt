@@ -49,3 +49,7 @@ Se verificó acceso directo a GA4 desde Chrome el 10/10/2026. Cuenta La-Colorada
 ## Cierre MVP
 
 Completar #77 al publicar con aprobación y verificar visitas, los tres contactos y consulta de KPIs en GA4. La automatización por API se considera evolución posterior y no condiciona la instalación inicial. El menú público opera en full desde el 05/11/2026; no aplicar la antigua condición de landing como estado actual.
+
+## Campañas y tablero interno — 08/12/2026
+
+`/v1` identifica la campaña `volante_v1` (QR/offline), `/o` identifica `oficinas`. El evento `flyer_visit` mide accesos de campaña V1, no escaneos únicos; `promo_add` mide agregados, no ventas. `campaign_id` y `promo_code` requieren validar recepción y dimensiones de evento en GA4 antes de reportar sus desgloses. No imputar a tráfico directo todos los accesos sin campaña: distinguir directo, otros y desconocido. En la central, `metricas.html` acepta informes agregados de propiedad GA4 558313622 y GSC sc-domain:lacoloradacocina.com.ar; consultar cada fuente con acceso autorizado, no incluir PII, no almacenar ni publicar archivos privados. Los campos de ventas quedan sin dato hasta contar con confirmación y atribución deduplicadas. La geografía GA4 es aproximada, no direcciones ni cobertura. No sumar usuarios únicos por ciudad para obtener totales. La captura y visualización no equivalen a sincronización automática.

@@ -1,0 +1,23 @@
+{
+  "schema": "lc-web-metrics-v2",
+  "property": "sc-domain:lacoloradacocina.com.ar",
+  "gaProperty": "558313622",
+  "periods": [
+    {
+      "from": "2026-12-01",
+      "to": "2026-12-07",
+      "ga4": {},
+      "gsc": {},
+      "business": {},
+      "sales": {},
+      "campaigns": [],
+      "daily": [],
+      "geo": [],
+      "channels": [],
+      "devices": [],
+      "pages": [],
+      "queries": [],
+      "promos": []
+    }
+  ]
+}
