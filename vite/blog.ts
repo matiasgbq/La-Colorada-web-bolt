@@ -26,7 +26,7 @@ const cards = [
   {title:'Oficinas y eventos', img:eventsCover, copy:'Pedidos programados para grupos, almuerzos y reuniones.'},
 ];
 export const BLOG_ARTICLES = [
-  { path: ARTICLE_PATH, title, description, image: cover, published: '2026-12-01', modified: BLOG_UPDATED },
+  { path: ARTICLE_PATH, title, description, image: cover, published: '2026-12-01', modified: '2026-12-01' },
   { path: EVENTS_PATH, title: eventsTitle, description: eventsDescription, image: eventsCover, published: '2026-12-01', modified: BLOG_UPDATED },
 ];
 export function buildHomeBlog() {
@@ -77,7 +77,7 @@ function eventInquiry() {
   const whatsapp = 'https://wa.me/' + e(SITE.whatsappNumber);
   return `<section class="wrap section" id="consulta-evento" aria-labelledby="consulta-titulo">
     <p class="eyebrow">Pedidos programados</p><h2 id="consulta-titulo">Consultá por tu evento</h2>
-    <p class="intro">Contanos qué necesitás. Te contactaremos por WhatsApp para acordar disponibilidad, cantidades, presupuesto y entrega o retiro. Enviar la consulta no confirma el pedido.</p>
+    <p class="intro">Contanos qué necesitás. Se abrirá WhatsApp para que revises y envíes la consulta al local. Allí acordamos disponibilidad, cantidades, presupuesto y entrega o retiro. Enviar la consulta no confirma el pedido.</p>
     <form class="event-form" id="event-inquiry" action="${whatsapp}" method="get">
       <label>Fecha del evento<input id="event-date" type="date" required></label>
       <label>Cantidad de personas (aproximada)<input id="event-guests" type="number" min="1" max="100000" inputmode="numeric" required></label>
