@@ -1,6 +1,6 @@
 import { isPublicDish } from '@/catalog';
 import { useState, useMemo, useRef, useEffect } from 'react';
-import { Plus, Search, X, LayoutGrid, ShoppingBag, ChevronRight } from 'lucide-react';
+import { Plus, Search, X, ShoppingBag, ChevronRight } from 'lucide-react';
 import { CATEGORIES, MENU } from '@/data';
 import type { CategoryId } from '../data';
 import type { Dish } from '../types';
@@ -19,19 +19,17 @@ const normalizeSearchText = (value: string) =>
 const currentLayout = import.meta.env.DEV && new URLSearchParams(window.location.search).get('menu') === 'actual';
 
 function categoryFromLocation(): CategoryId {
+  if (window.location.hash === '#promos') return 'promos';
   const requested = new URLSearchParams(window.location.search).get('categoria');
-  return CATEGORIES.find((category) => category.id === requested)?.id
-    ?? (window.location.hash === '#promos' ? 'promos' : 'pizzas');
+  return CATEGORIES.find((category) => category.id === requested)?.id ?? 'pizzas';
 }
 
 export function MenuSection() {
   const [cat, setCat] = useState<CategoryId>(categoryFromLocation);
-  const [allCategories, setAllCategories] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
   const categoryAnchorRef = useRef<HTMLDivElement>(null);
   const categoryRowRef = useRef<HTMLDivElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [overview, setOverview] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -49,16 +47,6 @@ export function MenuSection() {
     observer.observe(section);
     return () => observer.disconnect();
   }, []);
-
-  useEffect(() => {
-    const row = categoryRowRef.current;
-    const selected = row?.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
-    if (!row || !selected) return;
-    const bounds = row.getBoundingClientRect();
-    const item = selected.getBoundingClientRect();
-    if (item.left < bounds.left) row.scrollLeft -= bounds.left - item.left + 8;
-    else if (item.right > bounds.right) row.scrollLeft += item.right - bounds.right + 8;
-  }, [cat, allCategories, overview, query]);
 
   useEffect(() => {
     const sync = () => {
@@ -117,7 +105,6 @@ export function MenuSection() {
     setExpanded(showAll);
     setOverview(false);
     setQuery('');
-    setAllCategories(false);
     const url = new URL(window.location.href);
     url.searchParams.set('categoria', category);
     url.hash = 'menu-categorias';
@@ -148,11 +135,10 @@ export function MenuSection() {
 
         <p id="promos" className="scroll-mt-24 mb-5 text-center font-bold text-crimson-700">Delivery gratis en zona · Consultá cobertura con el local</p>
         {/* Search bar */}
-        <div className="max-w-xl mx-auto mb-8">
+        <div className="max-w-xl mx-auto mb-4">
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-ink-400 pointer-events-none" />
             <input
-              ref={searchRef}
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -173,37 +159,20 @@ export function MenuSection() {
         </div>
 
         <div id="menu-categorias" ref={categoryAnchorRef} className="scroll-mt-[84px]" />
-        <nav aria-label="Categorías de comida" className="sticky top-[84px] z-40 -mx-5 sm:-mx-8 px-3 sm:px-8 pt-2 pb-2 mb-6 bg-white border-b border-ink-100 shadow-sm">
-          <div className="flex items-center gap-2">
-            <div ref={categoryRowRef} className="min-w-0 flex-1 flex items-center gap-2 overflow-x-auto overscroll-x-contain py-1" aria-label="Deslizá para ver más categorías">
-              {CATEGORIES.map((c) => (
-                <button
-                  type="button"
-                  key={c.id}
-                  onClick={() => selectCategory(c.id)}
-                  aria-pressed={!searching && !browsing && cat === c.id}
-                  className={`shrink-0 min-h-11 flex items-center gap-1.5 px-3 py-2 rounded-full font-bold text-sm whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson-600 ${!searching && !browsing && cat === c.id ? 'bg-crimson-600 text-white' : 'bg-ink-50 text-ink-800 hover:bg-crimson-50'}`}
-                >
-                  <c.icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  {c.label}
-                </button>
-              ))}
-            </div>
-            <button type="button" onClick={() => setAllCategories(!allCategories)} aria-expanded={allCategories} aria-controls="all-menu-categories" className="shrink-0 flex items-center gap-1 min-h-11 px-2 rounded-xl text-sm font-bold text-crimson-700 border border-crimson-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson-600">
-              <LayoutGrid className="w-4 h-4" aria-hidden="true" /> Todas
-            </button>
-            <button type="button" onClick={() => { setAllCategories(false); searchRef.current?.focus({ preventScroll: true }); searchRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' }); }} aria-label="Buscar en el menú" className="shrink-0 w-11 h-11 flex items-center justify-center rounded-xl bg-ink-50 text-ink-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson-600">
-              <Search className="w-5 h-5" aria-hidden="true" />
-            </button>
-          </div>
-          <div id="all-menu-categories" hidden={!allCategories} className="max-h-[40vh] overflow-y-auto pt-2">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {CATEGORIES.map((c) => (
-                <button type="button" key={c.id} onClick={() => selectCategory(c.id)} aria-pressed={!searching && !browsing && cat === c.id} className={`min-h-12 flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson-600 ${!searching && !browsing && cat === c.id ? 'bg-crimson-600 text-white' : 'bg-ink-50 text-ink-800'}`}>
-                  <c.icon className="w-5 h-5 shrink-0" aria-hidden="true" />{c.label}
-                </button>
-              ))}
-            </div>
+        <nav aria-label="Categorías de comida" className="sticky top-[84px] z-40 -mx-5 sm:-mx-8 px-3 sm:px-8 py-2 mb-4 bg-white border-b border-ink-100 shadow-sm">
+          <div ref={categoryRowRef} className="menu-category-grid">
+            {CATEGORIES.map((c) => (
+              <button
+                type="button"
+                key={c.id}
+                onClick={() => selectCategory(c.id)}
+                aria-pressed={!searching && !browsing && cat === c.id}
+                className={`menu-category-button rounded-xl font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson-600 ${!searching && !browsing && cat === c.id ? 'bg-crimson-700 text-white' : 'bg-ink-50 text-ink-800 hover:bg-crimson-50'}`}
+              >
+                <c.icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{c.label}</span>
+              </button>
+            ))}
           </div>
         </nav>
 
@@ -215,11 +184,11 @@ export function MenuSection() {
         )}
 
         {!currentLayout && !searching && (
-          <div className="text-center mb-8">
+          <div className="text-center mb-5">
             <button
               type="button"
               aria-pressed={browsing}
-              onClick={() => setOverview(!overview)}
+              onClick={() => { setOverview(!overview); requestAnimationFrame(() => categoryAnchorRef.current?.scrollIntoView({ behavior: 'instant', block: 'start' })); }}
               className="px-5 py-2.5 rounded-full font-bold text-sm text-crimson-700 ring-1 ring-crimson-300 hover:bg-crimson-50"
             >
               {browsing ? 'Volver a las categorías' : 'Ojear toda la carta'}
@@ -275,14 +244,14 @@ export function MenuSection() {
           tabIndex={-1}
           aria-label={searching ? 'Resultados de búsqueda' : categoryLabel}
           key={searching ? 'search' : cat}
-          className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 scroll-mt-44"
+          className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 scroll-mt-[208px] lg:scroll-mt-[156px]"
         >
           {dishes.map((dish, index) => dish.promo ? <PromoCard key={dish.id} dish={dish} /> : (
             <article
               key={dish.id}
               ref={!searching && canExpand && index === featured.length ? firstExtraRef : undefined}
               tabIndex={!searching && canExpand && index === featured.length ? -1 : undefined}
-              className="scroll-mt-44 group flex flex-col rounded-2xl overflow-hidden bg-white ring-1 ring-ink-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+              className="scroll-mt-[208px] lg:scroll-mt-[156px] group flex flex-col rounded-2xl overflow-hidden bg-white ring-1 ring-ink-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
             >
               <div className="relative h-48 overflow-hidden">
                 <img
