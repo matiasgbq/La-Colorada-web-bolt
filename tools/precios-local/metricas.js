@@ -6,9 +6,9 @@ let periods=[],revision=0;
 const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x;};
 const svg=(tag,attrs={})=>{const x=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))x.setAttribute(k,String(v));return x;};
 const svgText=(root,x,y,text,attrs={})=>{const t=svg("text",{x,y,...attrs});t.textContent=text;root.append(t);};
-function empty(target,text="Sin datos importados"){target.replaceChildren(el("p",text,"empty-metrics"));}
+function empty(target,text="Sin datos disponibles"){target.replaceChildren(el("p",text,"empty-metrics"));}
 function cards(id,defs){const box=$(id);box.replaceChildren(...defs.map(([label,v,note,kind,prior])=>{const a=el("article");a.append(el("h3",label),el("output",fmt(v,kind)),el("small",note));if(v!=null&&prior!=null)a.append(el("div","Anterior: "+fmt(prior,kind),"metric-delta"));return a;}));}
-function table(id,rows,cols){const body=$(id).querySelector("tbody");body.replaceChildren();if(!rows.length){const tr=el("tr"),td=el("td","Sin datos importados");td.colSpan=cols;tr.append(td);body.append(tr);return;}for(const row of rows){const tr=el("tr");row.forEach((v,i)=>tr.append(el(i===0?"th":"td",v)));tr.firstChild.scope="row";body.append(tr);}}
+function table(id,rows,cols){const body=$(id).querySelector("tbody");body.replaceChildren();if(!rows.length){const tr=el("tr"),td=el("td","Sin datos disponibles");td.colSpan=cols;tr.append(td);body.append(tr);return;}for(const row of rows){const tr=el("tr");row.forEach((v,i)=>tr.append(el(i===0?"th":"td",v)));tr.firstChild.scope="row";body.append(tr);}}
 function bars(id,rows,key){const node=$(id);if(!rows?.length){empty(node);return;}const ordered=rows.slice().sort((a,b)=>(value(b.metrics,key)??-1)-(value(a.metrics,key)??-1)).slice(0,15),max=Math.max(1,...ordered.map(r=>value(r.metrics,key)??0));node.replaceChildren();for(const r of ordered){const v=value(r.metrics,key),row=el("div",null,"meter-row");row.append(el("span",r.label),el("strong",fmt(v)));const track=el("div",null,"meter-track"),fill=el("div",null,"meter-fill");fill.style.width=(v==null?0:v/max*100)+"%";track.append(fill);row.append(track);node.append(row);}}
 function renderGeo(p){
  const points=geoVisible(p),mapped=points.filter(coordinates),local=$("map-region").value==="local",bounds=local?LOCAL_BOUNDS:boundsFor(mapped),shown=mapped.filter(x=>inBounds(x,bounds)),w=720,h=370,chart=svg("svg",{viewBox:"0 0 720 370","aria-hidden":"true"});
@@ -29,7 +29,7 @@ function renderTrend(p){
 }
 function render(){
  const p=periods[Number($("period").value)],prev=p&&previous(periods,p),g=p?.ga4,s=p?.gsc,old=prev?.ga4,oldSeo=prev?.gsc;
- $("metrics-period").textContent=p?p.from+" a "+p.to+" · "+days(p)+" días · informe importado, no en vivo":"";
+ $("metrics-period").textContent=p?p.from+" a "+p.to+" · "+days(p)+" días · informe sincronizado":"";
  cards("kpis",[["Usuarios",value(g,"users"),"Personas según GA4",null,value(old,"users")],["Sesiones",value(g,"sessions"),"Visitas",null,value(old,"sessions")],["Páginas vistas",value(g,"pageViews"),"Vistas, no personas"],["Contacto WhatsApp",rate(value(g,"contactSessions"),value(g,"sessions")),"Sesiones con clic / sesiones","pct",rate(value(old,"contactSessions"),value(old,"sessions"))],["Clics WhatsApp",value(g,"whatsappClicks"),"Eventos, no ventas"],["Accesos /v1",value(g,"flyerVisits"),"Evento flyer_visit"],["Promos agregadas",value(g,"promoAdds"),"Evento promo_add"],["Interacción",rate(value(g,"engagedSessions"),value(g,"sessions")),"Sesiones con interacción","pct"]]);
  $("comparison").textContent=prev?"Período comparable: "+prev.from+" a "+prev.to+". Ver cifras anteriores en las tarjetas.":"Sin período anterior equivalente.";
  table("campaigns",Object.entries(CAMPAIGNS).map(([id,label])=>{const m=p?.campaigns?.find(x=>x.id===id)?.metrics;return [label,...["sessions","flyerVisits","promoAdds","whatsappClicks","orders","revenue"].map(k=>fmt(value(m,k),k==="revenue"?"money":"count"))];}),7);
@@ -40,7 +40,48 @@ function render(){
  cards("sales",[["Pedidos confirmados",value(p?.sales,"orders"),"Central · solo confirmados"],["Clientes nuevos",value(p?.sales,"newCustomers"),"Central · deduplicados"],["Ventas atribuibles",value(p?.sales,"revenue"),"Central · importe confirmado","money"],["Clics teléfono web",value(g,"phoneClicks"),"GA4"],["Clics cómo llegar web",value(g,"directionsClicks"),"GA4"],["Blog → menú",value(g,"blogClicks"),"GA4"]]);
  renderGeo(p);renderTrend(p);
 }
-function clear(){periods=[];$("period").replaceChildren(new Option("Sin informe",""));$("period").disabled=true;$("clear-report").disabled=true;render();}
-$("snapshot").addEventListener("change",async()=>{const mine=++revision;clear();const file=$("snapshot").files?.[0];if(!file)return;try{if(file.size>2000000)throw Error("Archivo demasiado grande");const data=parseReport(JSON.parse(await file.text()));if(mine!==revision)return;periods=data;$("period").replaceChildren(...periods.map((p,i)=>new Option(days(p)+" días · "+p.from+" a "+p.to,String(i))));$("period").disabled=false;$("clear-report").disabled=false;$("metrics-status").textContent="Informe cargado en esta pestaña. Verificar procedencia con la fuente original.";render();}catch{if(mine===revision){clear();$("metrics-status").textContent="No se pudo importar: formato, propiedad o métricas inválidos.";}}});
-$("clear-report").addEventListener("click",()=>{revision++;$("snapshot").value="";clear();$("metrics-status").textContent="Informe eliminado de la pantalla."});
+function clear(){periods=[];$("period").replaceChildren(new Option("Sin datos",""));$("period").disabled=true;render();}
+const sb="https://gwvaixuymtctmzrfoewl.supabase.co", key="sb_publishable_7N_w5yr54EyyPzs5nwfkqA_h8I5vbvl";
+let accessToken=null,refreshToken=null,refreshing=false;
+const statusText=t=>$("metrics-status").textContent=t;
+function signedIn(on){$("metrics-login").hidden=on;$("refresh-metrics").disabled=!on;$("clear-report").disabled=!on;}
+async function authRequest(grant,body){
+ const res=await fetch(sb+"/auth/v1/token?grant_type="+grant,{method:"POST",headers:{apikey:key,"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store"});
+ if(!res.ok)throw Error("Sesión inválida o vencida");
+ const x=await res.json();if(!x.access_token)throw Error("Sesión inválida");accessToken=x.access_token;refreshToken=x.refresh_token??null;
+}
+function logout(message="Sesión cerrada."){
+ revision++;accessToken=null;refreshToken=null;clear();signedIn(false);$("metrics-password").value="";$("sync-info").textContent="";statusText(message);
+}
+async function loadRemote(){
+ if(!accessToken||refreshing)return;refreshing=true;const mine=++revision;$("refresh-metrics").disabled=true;
+ try{
+  const request=()=>fetch(sb+"/functions/v1/la-colorada-web-metrics",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({action:"read"}),cache:"no-store"});
+  let res=await request();
+  if(res.status===401&&refreshToken){await authRequest("refresh_token",{refresh_token:refreshToken});if(mine!==revision)return;res=await request();}
+  if(mine!==revision)return;
+  if(res.status===401||res.status===403){logout("Cuenta sin acceso a métricas o sesión vencida. Consultá al administrador.");return;}
+  if(!res.ok)throw Error("No se pudo consultar Supabase");
+  const data=await res.json();
+  if(mine!==revision)return;
+  if(!data.report){clear();statusText("Sin sincronizaciones disponibles todavía.");$("sync-info").textContent="Pendiente la primera ejecución exitosa.";return;}
+  const old=periods[Number($("period").value)],parsed=parseReport(data.report);periods=parsed;
+  $("period").replaceChildren(...periods.map((p,i)=>new Option(days(p)+" días · "+p.from+" a "+p.to,String(i))));
+  const ix=old?periods.findIndex(p=>days(p)===days(old)&&p.from===old.from):-1;
+  $("period").disabled=false;$("period").value=String(Math.max(0,ix));render();
+  const stamp=new Date(data.synced_at);
+  $("sync-info").textContent="Última sincronización exitosa: "+(Number.isFinite(stamp.valueOf())?stamp.toLocaleString("es-AR",{timeZone:"America/Argentina/Buenos_Aires"}):"sin fecha")+" · Datos con el retraso de cada fuente.";
+  statusText(data.partial?"Sincronización parcial: indicadores ausentes no equivalen a cero.":"Datos sincronizados desde Supabase.");
+ }catch{if(mine===revision)statusText("No se pudo actualizar. Se conserva la última lectura de esta sesión, si existe.");}
+ finally{refreshing=false;if(accessToken)$("refresh-metrics").disabled=false;}
+}
+$("metrics-login").addEventListener("submit",async event=>{
+ event.preventDefault();const button=event.currentTarget.querySelector("button");button.disabled=true;statusText("Iniciando sesión…");
+ try{await authRequest("password",{email:$("metrics-email").value.trim(),password:$("metrics-password").value});$("metrics-password").value="";signedIn(true);await loadRemote();}
+ catch{logout("No se pudo iniciar sesión. Usá una cuenta habilitada.");}finally{button.disabled=false;}
+});
+$("clear-report").addEventListener("click",()=>{const token=accessToken;logout();if(token)fetch(sb+"/auth/v1/logout?scope=local",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+token}}).catch(()=>{});});
+$("refresh-metrics").addEventListener("click",loadRemote);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&accessToken)loadRemote();});
+setInterval(()=>{if(!document.hidden&&accessToken)loadRemote();},300000);
 $("period").addEventListener("change",render);$("map-region").addEventListener("change",render);$("trend-metric").addEventListener("change",render);render();
