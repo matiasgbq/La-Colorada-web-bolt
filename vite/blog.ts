@@ -34,7 +34,7 @@ type ClientReference = { name: string; detail: string; logo?: string; previewLog
 const CLIENT_REFERENCES: ClientReference[] = [
   { name: 'UAR', detail: 'Unión Argentina de Rugby', previewLogo: 'https://uar.com.ar/wp-content/uploads/MarcaUAR-horizontal.svg' },
   { name: 'Pfizer', detail: 'Empresa', previewLogo: 'https://cdn.pfizer.com/pfizercom/2022-10/Pfizer_Logo_Color_CMYK.png?VersionId=euIQ5u7tJjpA.dcVR34JXJznPstmylMj' },
-  { name: 'Glow Up', detail: 'Empresa' },
+  { name: 'Glow Up', detail: 'Odontología y ortodoncia digital', previewLogo: 'https://cace.org.ar/cdn/shop/files/img_4635410000095937016.jpg?v=1777493826&width=600' },
   { name: 'Colegio San Andrés', detail: 'Institución educativa' },
 ];
 
