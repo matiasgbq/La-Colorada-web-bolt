@@ -154,7 +154,7 @@ for (const path of ['blog', 'blog/pedir-pizzas-empanadas-comida-san-isidro', 'bl
   const blogGraph = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
   assert(blogGraph.some(n=>n['@type']==='BreadcrumbList'), 'Faltan breadcrumbs.');
   const article = blogGraph.find(n=>n['@type']==='BlogPosting');
-  if (article) assert(article.dateModified === '2026-12-01' && article.datePublished === '2026-12-01', 'Fechas editoriales incorrectas.');
+  if (article) assert(article.dateModified === (path.endsWith('eventos-san-isidro') ? '2026-12-09' : '2026-12-01') && article.datePublished === '2026-12-01', 'Fechas editoriales incorrectas.');
   assert(sitemap.split('<loc>'+siteUrl+'/'+path+'/</loc>').length === 2, 'URL de blog duplicada.');
 
   for (const match of page.matchAll(/<img[^>]+src="([^"]+)"/g)) {
