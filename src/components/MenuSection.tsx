@@ -1,11 +1,10 @@
 import { isPublicDish } from '@/catalog';
-import { useState, useMemo, useRef } from 'react';
-import { Plus, Search, X } from 'lucide-react';
+import { useState, useMemo, useRef, useEffect } from 'react';
+import { Plus, Search, X, LayoutGrid, ShoppingBag, ChevronRight } from 'lucide-react';
 import { CATEGORIES, MENU } from '@/data';
 import type { CategoryId } from '../data';
 import type { Dish } from '../types';
 import { useCart, formatARS } from '../cart';
-import { useReveal } from '../hooks';
 import { PromoCard } from './PromoCard';
 
 type SearchResult = Dish & { category: string };
@@ -19,16 +18,64 @@ const normalizeSearchText = (value: string) =>
 // Keep the previous layout available locally for side-by-side review.
 const currentLayout = import.meta.env.DEV && new URLSearchParams(window.location.search).get('menu') === 'actual';
 
+function categoryFromLocation(): CategoryId {
+  const requested = new URLSearchParams(window.location.search).get('categoria');
+  return CATEGORIES.find((category) => category.id === requested)?.id
+    ?? (window.location.hash === '#promos' ? 'promos' : 'pizzas');
+}
+
 export function MenuSection() {
-  const [cat, setCat] = useState<CategoryId>(() => window.location.hash === '#promos' || new URLSearchParams(window.location.search).get('categoria') === 'promos' ? 'promos' : 'pizzas');
+  const [cat, setCat] = useState<CategoryId>(categoryFromLocation);
+  const [allCategories, setAllCategories] = useState(false);
+  const [menuVisible, setMenuVisible] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
+  const categoryAnchorRef = useRef<HTMLDivElement>(null);
+  const categoryRowRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [overview, setOverview] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
   const firstExtraRef = useRef<HTMLElement>(null);
   const [query, setQuery] = useState('');
   const [salads, setSalads] = useState<Record<string, boolean>>({});
-  const { add } = useCart();
-  const { ref, visible } = useReveal<HTMLDivElement>();
+  const { add, count, total, isOpen, setOpen } = useCart();
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const observer = new IntersectionObserver(([entry]) => setMenuVisible(entry.isIntersecting), {
+      rootMargin: '-84px 0px -72px 0px',
+    });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const row = categoryRowRef.current;
+    const selected = row?.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    if (!row || !selected) return;
+    const bounds = row.getBoundingClientRect();
+    const item = selected.getBoundingClientRect();
+    if (item.left < bounds.left) row.scrollLeft -= bounds.left - item.left + 8;
+    else if (item.right > bounds.right) row.scrollLeft += item.right - bounds.right + 8;
+  }, [cat, allCategories, overview, query]);
+
+  useEffect(() => {
+    const sync = () => {
+      if (window.location.hash === '#promos' || window.location.hash === '#menu-categorias') {
+        setCat(categoryFromLocation());
+        setQuery('');
+        setOverview(false);
+        setExpanded(false);
+      }
+    };
+    window.addEventListener('popstate', sync);
+    window.addEventListener('hashchange', sync);
+    return () => {
+      window.removeEventListener('popstate', sync);
+      window.removeEventListener('hashchange', sync);
+    };
+  }, []);
 
   const searching = query.trim().length > 0;
 
@@ -69,13 +116,23 @@ export function MenuSection() {
     setCat(category);
     setExpanded(showAll);
     setOverview(false);
-    if (showAll) focusAfterRender(gridRef);
+    setQuery('');
+    setAllCategories(false);
+    const url = new URL(window.location.href);
+    url.searchParams.set('categoria', category);
+    url.hash = 'menu-categorias';
+    window.history.replaceState(window.history.state, '', url);
+    requestAnimationFrame(() => {
+      categoryAnchorRef.current?.scrollIntoView({ behavior: 'instant', block: 'start' });
+      if (showAll) gridRef.current?.focus({ preventScroll: true });
+      else categoryRowRef.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
+    });
   }
 
   return (
-    <section id="menu" className="py-20 sm:py-28 bg-white">
+    <section id="menu" ref={sectionRef} className="pt-20 pb-32 sm:pt-28 sm:pb-32 bg-white">
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
-        <div ref={ref} className="text-center max-w-2xl mx-auto mb-12">
+        <div className="text-center max-w-2xl mx-auto mb-12">
           <span className="text-crimson-500 font-bold uppercase tracking-widest text-sm">
             Hacé tu pedido
           </span>
@@ -95,7 +152,8 @@ export function MenuSection() {
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-ink-400 pointer-events-none" />
             <input
-              type="text"
+              ref={searchRef}
+              type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Buscar plato o ingrediente"
@@ -114,24 +172,45 @@ export function MenuSection() {
           </div>
         </div>
 
-        {/* Category tabs — hidden while searching */}
-        {!searching && (
-          <div className="flex flex-wrap justify-center gap-3 mb-6">
-            {CATEGORIES.map((c) => (
-              <button
-                key={c.id}
-                onClick={() => selectCategory(c.id)}
-                aria-pressed={!browsing && cat === c.id}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-sm whitespace-nowrap transition-all ${
-                  !browsing && cat === c.id
-                    ? 'bg-crimson-500 text-white shadow-lg shadow-crimson-500/30'
-                    : 'bg-ink-50 text-ink-800 hover:bg-crimson-50 ring-1 ring-ink-200'
-                }`}
-              >
-                <c.icon className="w-4 h-4" />
-                {c.label}
-              </button>
-            ))}
+        <div id="menu-categorias" ref={categoryAnchorRef} className="scroll-mt-[84px]" />
+        <nav aria-label="Categorías de comida" className="sticky top-[84px] z-40 -mx-5 sm:-mx-8 px-3 sm:px-8 pt-2 pb-2 mb-6 bg-white border-b border-ink-100 shadow-sm">
+          <div className="flex items-center gap-2">
+            <div ref={categoryRowRef} className="min-w-0 flex-1 flex items-center gap-2 overflow-x-auto overscroll-x-contain py-1" aria-label="Deslizá para ver más categorías">
+              {CATEGORIES.map((c) => (
+                <button
+                  type="button"
+                  key={c.id}
+                  onClick={() => selectCategory(c.id)}
+                  aria-pressed={!searching && !browsing && cat === c.id}
+                  className={`shrink-0 min-h-11 flex items-center gap-1.5 px-3 py-2 rounded-full font-bold text-sm whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson-600 ${!searching && !browsing && cat === c.id ? 'bg-crimson-600 text-white' : 'bg-ink-50 text-ink-800 hover:bg-crimson-50'}`}
+                >
+                  <c.icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  {c.label}
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={() => setAllCategories(!allCategories)} aria-expanded={allCategories} aria-controls="all-menu-categories" className="shrink-0 flex items-center gap-1 min-h-11 px-2 rounded-xl text-sm font-bold text-crimson-700 border border-crimson-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson-600">
+              <LayoutGrid className="w-4 h-4" aria-hidden="true" /> Todas
+            </button>
+            <button type="button" onClick={() => { setAllCategories(false); searchRef.current?.focus({ preventScroll: true }); searchRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' }); }} aria-label="Buscar en el menú" className="shrink-0 w-11 h-11 flex items-center justify-center rounded-xl bg-ink-50 text-ink-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson-600">
+              <Search className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
+          <div id="all-menu-categories" hidden={!allCategories} className="max-h-[40vh] overflow-y-auto pt-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {CATEGORIES.map((c) => (
+                <button type="button" key={c.id} onClick={() => selectCategory(c.id)} aria-pressed={!searching && !browsing && cat === c.id} className={`min-h-12 flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson-600 ${!searching && !browsing && cat === c.id ? 'bg-crimson-600 text-white' : 'bg-ink-50 text-ink-800'}`}>
+                  <c.icon className="w-5 h-5 shrink-0" aria-hidden="true" />{c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </nav>
+
+        {!searching && !browsing && (
+          <div className="flex items-center justify-between gap-3 mb-5">
+            <h3 className="font-display text-3xl text-ink-800" aria-live="polite">{CATEGORIES.find((c) => c.id === cat)?.label}</h3>
+            <span className="text-sm text-ink-500">{available.length} opciones</span>
           </div>
         )}
 
@@ -179,7 +258,7 @@ export function MenuSection() {
 
         {/* Search results count */}
         {searching && (
-          <p className="text-center text-ink-500 mb-8">
+          <p role="status" className="text-center text-ink-500 mb-8">
             {results.length > 0
               ? `${results.length} ${results.length === 1 ? 'resultado' : 'resultados'} para "${query}"`
               : `No encontramos nada para "${query}"`}
@@ -196,16 +275,14 @@ export function MenuSection() {
           tabIndex={-1}
           aria-label={searching ? 'Resultados de búsqueda' : categoryLabel}
           key={searching ? 'search' : cat}
-          className={`grid sm:grid-cols-2 lg:grid-cols-3 gap-6 ${
-            visible ? 'animate-floatUp' : 'opacity-0'
-          }`}
+          className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 scroll-mt-44"
         >
           {dishes.map((dish, index) => dish.promo ? <PromoCard key={dish.id} dish={dish} /> : (
             <article
               key={dish.id}
               ref={!searching && canExpand && index === featured.length ? firstExtraRef : undefined}
               tabIndex={!searching && canExpand && index === featured.length ? -1 : undefined}
-              className="group flex flex-col rounded-2xl overflow-hidden bg-white ring-1 ring-ink-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+              className="scroll-mt-44 group flex flex-col rounded-2xl overflow-hidden bg-white ring-1 ring-ink-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
             >
               <div className="relative h-48 overflow-hidden">
                 <img
@@ -270,6 +347,15 @@ export function MenuSection() {
           </div>
         )}
         </>}
+        {menuVisible && count > 0 && !isOpen && (
+          <div className="fixed inset-x-0 bottom-0 z-40 px-4 pt-2 pb-[max(12px,env(safe-area-inset-bottom))] pointer-events-none">
+            <button type="button" onClick={() => setOpen(true)} className="pointer-events-auto mx-auto flex w-full max-w-lg min-h-14 items-center gap-3 rounded-2xl bg-crimson-700 text-white px-4 py-3 font-bold shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson-600">
+              <ShoppingBag className="w-5 h-5 shrink-0" aria-hidden="true" />
+              <span className="flex-1 text-left">Ver mi pedido <span className="text-sm font-medium">({count})</span></span>
+              <span>{formatARS(total)}</span><ChevronRight className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );
