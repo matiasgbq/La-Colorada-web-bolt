@@ -4,7 +4,7 @@ import { useCart } from '../cart';
 import type { Section } from '../types';
 
 const LINKS: { id: Section; label: string }[] = [
-  { id: 'menu', label: 'Menú' },
+  { id: 'menu', label: 'Hacé tu pedido' },
   { id: 'galeria', label: 'Galería' },
   { id: 'opiniones', label: 'Opiniones' },
   { id: 'ubicacion', label: 'Ubicación' },
@@ -96,7 +96,9 @@ export function Navbar({
           <button
             className="md:hidden w-11 h-11 rounded-full bg-ink-800 text-white flex items-center justify-center"
             onClick={() => setOpen((o) => !o)}
-            aria-label="Menú"
+            aria-label={open ? "Cerrar navegación del sitio" : "Abrir navegación del sitio"}
+            aria-expanded={open}
+            aria-controls="site-mobile-navigation"
           >
             {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -106,6 +108,7 @@ export function Navbar({
       <div className="h-1 checker-band-sm" />
 
       <div
+        id="site-mobile-navigation"
         className={`md:hidden overflow-hidden transition-all duration-300 ${
           open ? 'max-h-96' : 'max-h-0'
         }`}
