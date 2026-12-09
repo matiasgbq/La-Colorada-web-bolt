@@ -158,7 +158,11 @@ for (const path of ['blog', 'blog/pedir-pizzas-empanadas-comida-san-isidro', 'bl
   assert(sitemap.split('<loc>'+siteUrl+'/'+path+'/</loc>').length === 2, 'URL de blog duplicada.');
 
   for (const match of page.matchAll(/<img[^>]+src="([^"]+)"/g)) {
-    assert(existsSync(join(distDirectory, match[1].replace(/^\//, ''))), 'Imagen blog inexistente: ' + match[1]);
+    if (/^https:\/\//.test(match[1])) {
+      assert(preview && (match[1] === 'https://cace.org.ar/cdn/shop/files/img_4635410000095937016.jpg?v=1777493826&amp;width=600' || match[1] === 'https://cace.org.ar/cdn/shop/files/img_4635410000095937016.jpg?v=1777493826&width=600' || match[1] === 'https://uar.com.ar/wp-content/uploads/MarcaUAR-horizontal.svg' || match[1].startsWith('https://cdn.pfizer.com/pfizercom/2022-10/Pfizer_Logo_Color_CMYK.png?')), 'Logo externo no autorizado fuera de preview.');
+    } else {
+      assert(existsSync(join(distDirectory, match[1].replace(/^\//, ''))), 'Imagen blog inexistente: ' + match[1]);
+    }
   }
   if (path !== 'blog') {
     assert(page.includes('"BlogPosting"'), 'Falta datos estructurados del artículo.');
@@ -166,6 +170,12 @@ for (const path of ['blog', 'blog/pedir-pizzas-empanadas-comida-san-isidro', 'bl
     assert(/envíos sin cargo/i.test(page), 'Falta mensaje de envío sin cargo.');
   }
   if (path === 'blog') assert(page.includes('id="experiencias-eventos"'), 'Falta categoría de experiencias.');
+  if (path === 'blog' || path.endsWith('eventos-san-isidro')) {
+    for (const name of ['UAR', 'Pfizer', 'Glow Up', 'Colegio San Andrés']) assert(page.includes(name), 'Falta referencia: '+name);
+    assert(page.includes('class="client-track" style="--client-count:') && page.includes('class="client-group client-copy" aria-hidden="true"'), 'Carrusel incompleto.');
+    assert(page.includes('Pausar movimiento') && page.includes('prefers-reduced-motion:reduce'), 'Carrusel sin alternativa de movimiento.');
+  }
+  if (path === 'blog' || path.endsWith('eventos-san-isidro')) assert(page.includes('repeat(var(--client-count),minmax(0,1fr))'), 'Carrusel no admite nuevas referencias.');
   assert(!page.includes('300 empanadas'), 'Caso pendiente publicado antes de validación.');
   if (path.endsWith('eventos-san-isidro')) {
     assert(page.includes('/images/blog/ensaladas-eventos-ilustracion.webp'), 'Falta la nueva imagen ilustrativa de ensaladas.');

@@ -25,3 +25,18 @@ Se reemplaza exclusivamente la foto interior de la mesada del artículo de event
 ### Ajuste de pies de imagen — 09/12/2026
 
 A pedido de Matías se simplifican los pies públicos: se describen como propuestas de menú, sin atribuir las imágenes ilustrativas a un pedido real. La procedencia generativa permanece registrada en esta documentación.
+
+## Carrusel de referencias — 09/12/2026
+
+- UAR, Pfizer, Glow Up y Colegio San Andrés: referencias previamente confirmadas; no implican patrocinio ni convenio.
+- Logos: pendientes de autorización, sin descargar ni publicar activos de terceros. El componente CLIENT_REFERENCES admite un logo local autorizado y conserva el nombre visible. Identificar exactamente Glow Up y confirmar el colegio antes de usar marcas.
+- Fuentes para verificar identidad: https://uar.com.ar/identidad/ ; https://www.pfizer.com/newsroom/media-assets ; https://www.pfizer.com/contact/faqs (solicita permiso escrito para nombre/logo/materiales); https://www.sanandres.esc.edu.ar/es/inicio/ (posible correspondencia, pendiente de confirmación).
+- Carrusel continuo de dos grupos, copia oculta a lectores de pantalla, control de pausa que muestra todos los clientes, pausa por foco/hover y alternativa estática con movimiento reducido. No usa librerías ni servicios externos.
+
+- Alta de clientes: añadir una entrada a CLIENT_REFERENCES en vite/blog.ts con nombre y descripción confirmados; logo opcional local y autorizado. El número de tarjetas, el ancho de la pista y la duración se calculan automáticamente. Verificar visualmente y ejecutar npm run verify antes de publicar.
+
+### Referencias visuales de marcas (solo preview)
+- UAR: https://uar.com.ar/wp-content/uploads/MarcaUAR-horizontal.svg, identidad institucional de 2023. El acceso directo al archivo no pudo comprobarse desde Chat.
+- Pfizer: https://www.pfizer.com/newsroom/media-assets; PNG oficial https://cdn.pfizer.com/pfizercom/2022-10/Pfizer_Logo_Color_CMYK.png?VersionId=euIQ5u7tJjpA.dcVR34JXJznPstmylMj. Pfizer solicita autorización escrita para uso de su marca. No activar el logo en producción hasta verificar permisos.
+- Glow Up y Colegio San Andrés: identidad exacta pendiente. Monogramas neutros como alternativa temporal, no logos recreados.
+- Las referencias externas solo se renderizan en preview noindex; producción mantiene nombres hasta contar con archivos locales y permisos. Preview no equivale a acceso privado.
