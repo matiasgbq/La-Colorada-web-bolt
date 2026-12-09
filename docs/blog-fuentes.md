@@ -21,3 +21,7 @@ La foto real LC-CONT-009 acompaña la descripción de las comidas en el artícul
 ## Actualización de imagen — 09/12/2026
 
 Se reemplaza exclusivamente la foto interior de la mesada del artículo de eventos por `public/images/blog/ensaladas-eventos-ilustracion.webp`, imagen generada con IA y aprobada por Matías. WebP de 1200 × 900, 232650 bytes. Se conserva la foto original en el repositorio y se identifica la nueva como ilustrativa. No representa un pedido real específico.
+
+### Ajuste de pies de imagen — 09/12/2026
+
+A pedido de Matías se simplifican los pies públicos: se describen como propuestas de menú, sin atribuir las imágenes ilustrativas a un pedido real. La procedencia generativa permanece registrada en esta documentación.
