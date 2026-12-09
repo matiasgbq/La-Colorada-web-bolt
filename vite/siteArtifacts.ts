@@ -155,6 +155,8 @@ ${DISCOVERY_PAGES.map((page) => `- [${page.label}](${page.path}): ${page.descrip
 
 - [La Colorada Blog](${SITE.url}${BLOG_PATH})
 - [Novedades en RSS](${SITE.url}${BLOG_PATH}rss.xml)
+- [Experiencias reales y eventos](${SITE.url}${BLOG_PATH}#experiencias-eventos): artículos sobre pedidos programados y reuniones.
+- [Consultas para eventos](${SITE.url}${EVENTS_PATH}#consulta-evento): indicar fecha, cantidad aproximada de personas, productos, entrega o retiro y preferencias. El local confirma por WhatsApp; una consulta no constituye un pedido confirmado.
 ${BLOG_ARTICLES.map(article => `- [${article.title}](${SITE.url}${article.path}): ${article.description}`).join('\n')}
 
 ` : ''}## Canales oficiales
