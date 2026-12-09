@@ -166,6 +166,11 @@ for (const path of ['blog', 'blog/pedir-pizzas-empanadas-comida-san-isidro', 'bl
     assert(/envíos sin cargo/i.test(page), 'Falta mensaje de envío sin cargo.');
   }
   if (path === 'blog') assert(page.includes('id="experiencias-eventos"'), 'Falta categoría de experiencias.');
+  if (path === 'blog' || path.endsWith('eventos-san-isidro')) {
+    for (const name of ['UAR', 'Pfizer', 'Glow Up', 'Colegio San Andrés']) assert(page.includes(name), 'Falta referencia: '+name);
+    assert(page.includes('class="client-track"') && page.includes('class="client-group client-copy" aria-hidden="true"'), 'Carrusel incompleto.');
+    assert(page.includes('Pausar movimiento') && page.includes('prefers-reduced-motion:reduce'), 'Carrusel sin alternativa de movimiento.');
+  }
   assert(!page.includes('300 empanadas'), 'Caso pendiente publicado antes de validación.');
   if (path.endsWith('eventos-san-isidro')) {
     for (const id of ['consulta-evento','event-inquiry','event-date','event-guests','event-food','event-delivery']) assert(page.includes('id="'+id+'"'), 'Falta campo o sección '+id);
