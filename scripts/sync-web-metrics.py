@@ -29,7 +29,8 @@ def main():
         # No files, no stdout report, no inherited Google credentials in subsequent requests.
         run=subprocess.run([sys.executable,str(ROOT/"export-web-metrics.py")],env=env,capture_output=True,check=True,timeout=540)
         report=json.loads(run.stdout)
-        partial=any(not p.get("ga4",{}).get("sessions") and p.get("ga4",{}).get("sessions")!=0 or not p.get("gsc") for p in report["periods"])
+        partial=bool(run.stderr.strip()) or any("sessions" not in p.get("ga4",{}) or not p.get("gsc") for p in report["periods"])
+        subprocess.run(["node","--input-type=module","-e",'import {parseReport} from "./tools/precios-local/metrics-model.js"; let input="";for await (const chunk of process.stdin)input+=chunk;parseReport(JSON.parse(input));'],cwd=ROOT.parent,input=run.stdout,capture_output=True,check=True,timeout=15)
         req=Request(SYNC_URL,data=json.dumps({"action":"ingest","report":report,"partial":partial},ensure_ascii=False).encode(),headers={"Content-Type":"application/json","X-LC-Metrics-Ingest":secret},method="POST")
         with urlopen(req,timeout=30) as res: result=json.load(res)
         if result.get("ok") is not True:raise RuntimeError("snapshot not acknowledged")

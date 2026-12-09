@@ -1,3 +1,4 @@
+import { parseReport } from "./metrics-model.js";
 // Dedicated metrics endpoint: explicit auth for both modes, no public read/write.
 const url = Deno.env.get("SUPABASE_URL") ?? "";
 const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -31,6 +32,7 @@ function validReport(x:unknown):x is {schema:string,property:string,gaProperty:s
  if(![7,28].includes(n)||keys.has(p.from+"/"+p.to))return false;keys.add(p.from+"/"+p.to);
  if(Object.keys(p).some(k=>!["from","to","ga4","gsc","campaigns","channels","devices","pages","geo","daily"].includes(k)))return false;
  }
+ try{parseReport(x);}catch{return false;}
  return x.periods.some(p=>isObject(p.ga4)&&typeof p.ga4.sessions==="number"||isObject(p.gsc)&&typeof p.gsc.clicks==="number");
 }
 Deno.serve(async request=>{

@@ -45,10 +45,10 @@ const sb="https://gwvaixuymtctmzrfoewl.supabase.co", key="sb_publishable_7N_w5yr
 let accessToken=null,refreshToken=null,refreshing=false;
 const statusText=t=>$("metrics-status").textContent=t;
 function signedIn(on){$("metrics-login").hidden=on;$("refresh-metrics").disabled=!on;$("clear-report").disabled=!on;}
-async function authRequest(grant,body){
+async function authRequest(grant,body,expectedRevision=revision){
  const res=await fetch(sb+"/auth/v1/token?grant_type="+grant,{method:"POST",headers:{apikey:key,"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store"});
  if(!res.ok)throw Error("Sesión inválida o vencida");
- const x=await res.json();if(!x.access_token)throw Error("Sesión inválida");accessToken=x.access_token;refreshToken=x.refresh_token??null;
+ const x=await res.json();if(!x.access_token||expectedRevision!==revision)throw Error("Sesión inválida");accessToken=x.access_token;refreshToken=x.refresh_token??null;
 }
 function logout(message="Sesión cerrada."){
  revision++;accessToken=null;refreshToken=null;clear();signedIn(false);$("metrics-password").value="";$("sync-info").textContent="";statusText(message);
@@ -58,7 +58,7 @@ async function loadRemote(){
  try{
   const request=()=>fetch(sb+"/functions/v1/la-colorada-web-metrics",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({action:"read"}),cache:"no-store"});
   let res=await request();
-  if(res.status===401&&refreshToken){await authRequest("refresh_token",{refresh_token:refreshToken});if(mine!==revision)return;res=await request();}
+  if(res.status===401&&refreshToken){await authRequest("refresh_token",{refresh_token:refreshToken},mine);if(mine!==revision)return;res=await request();}
   if(mine!==revision)return;
   if(res.status===401||res.status===403){logout("Cuenta sin acceso a métricas o sesión vencida. Consultá al administrador.");return;}
   if(!res.ok)throw Error("No se pudo consultar Supabase");

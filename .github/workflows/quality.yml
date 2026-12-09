@@ -16,3 +16,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run verify
+      - run: node --check tools/precios-local/metricas.js
+      - run: python3 -m py_compile scripts/sync-web-metrics.py scripts/export-web-metrics.py
+      - run: cmp tools/precios-local/metrics-model.js supabase/functions/la-colorada-web-metrics/metrics-model.js

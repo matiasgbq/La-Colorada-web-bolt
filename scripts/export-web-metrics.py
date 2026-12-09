@@ -51,7 +51,10 @@ def snapshot(start,end):
     for d,m in events:p["ga4"][EVENTS[d["eventName"]]]=m["eventCount"]
     # Sessions filtered by eventName, not number of clicks. Keep unavailable if no row.
     contact=guarded("GA4 contact sessions",lambda:ga(start,end,[],["sessions"],{"filter":{"fieldName":"eventName","stringFilter":{"matchType":"EXACT","value":"whatsapp_click"}}}),[])
-    if contact:p["ga4"]["contactSessions"]=contact[0][1]["sessions"]
+    if contact:
+        n=contact[0][1]["sessions"]
+        if p["ga4"].get("sessions",n)>=n:p["ga4"]["contactSessions"]=n
+        else:print("GA4 contact sessions inconsistent with total",file=sys.stderr)
     dims=["sessionCampaignName","sessionDefaultChannelGroup"]
     campaign={}
     for d,m in guarded("GA4 campaign sessions",lambda:ga(start,end,dims,["sessions"]),[]):
