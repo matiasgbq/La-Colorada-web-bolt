@@ -17,3 +17,10 @@ En la home completa, el bloque editorial aparece después de ubicación y antes 
 Los dos recorridos comerciales llevan a #menu y #ubicacion al montar la home. El blog genera su HTML completo y carga la medición existente sólo en producción. GA4 registra page_view por ruta y blog_cta_click con blog_path y destination_section. Un clic expresa intención; la confirmación del local ocurre por WhatsApp. Matías confirmó el primer piso del Local 15.
 
 La foto real LC-CONT-009 acompaña la descripción de las comidas en el artículo de eventos. El caso Colegio San Andrés conserva su atribución independiente.
+
+## Carrusel de referencias — 09/12/2026
+
+- UAR, Pfizer, Glow Up y Colegio San Andrés: referencias previamente confirmadas; no implican patrocinio ni convenio.
+- Logos: pendientes de autorización, sin descargar ni publicar activos de terceros. El componente CLIENT_REFERENCES admite un logo local autorizado y conserva el nombre visible. Identificar exactamente Glow Up y confirmar el colegio antes de usar marcas.
+- Fuentes para verificar identidad: https://uar.com.ar/identidad/ ; https://www.pfizer.com/newsroom/media-assets ; https://www.pfizer.com/contact/faqs (solicita permiso escrito para nombre/logo/materiales); https://www.sanandres.esc.edu.ar/es/inicio/ (posible correspondencia, pendiente de confirmación).
+- Carrusel continuo de dos grupos, copia oculta a lectores de pantalla, control de pausa que muestra todos los clientes, pausa por foco/hover y alternativa estática con movimiento reducido. No usa librerías ni servicios externos.
