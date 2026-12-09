@@ -87,3 +87,7 @@ Designed by Matias Gonzalez Bernaldo de Quiros. Perfil profesional verificado: h
 Implementado en HTML inicial: meta designer y JSON-LD Person + WebSite.creator + creditText, enlazados al LinkedIn verificado. Las páginas enlazan al WebSite con isPartOf. Los archivos públicos de contexto para asistentes incluyen el mismo crédito. No se cambian publisher, copyright, autoría editorial o entidades comerciales. Se preservan robots, noindex y los controles de previews; llms.txt es complementario y no garantiza citas de IA ni indexación.
 
 La firma breve del pie y su enlace a LinkedIn forman parte del HTML inicial, incluida la portada. La sección del pie con los datos del local se completa al cargar la aplicación. El nodo Person y llms.txt identifican el perfil de LinkedIn y gestión de proyectos como área profesional.
+
+### Checkout comercial: pago (preview, 09/12/2026)
+
+El resumen interactivo incorpora el medio de pago mediante selector nativo con cuatro opciones; no cambia el catálogo ni los precios, y conserva el envío por WhatsApp y confirmación del local. No hay procesamiento de pagos. Refs #137; cuenta de cliente opcional y preferencias: #154, pendiente de diseño y validación de seguridad.
