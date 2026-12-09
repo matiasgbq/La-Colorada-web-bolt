@@ -33,7 +33,10 @@ assert(html.includes(`<meta property="og:url" content="${siteUrl}/">`), 'og:url 
 assert(robots === `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`, 'robots.txt incorrecto.');
 assert(sitemap.includes(`<loc>${siteUrl}/</loc>`), 'sitemap.xml sin URL canónica.');
 for (const entry of sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
-  if (entry[1].includes('<lastmod>')) assert(entry[1].includes('/blog/') && entry[1].includes('<lastmod>2026-12-01</lastmod>'), 'lastmod debe ser editorial, no fecha de build.');
+  if (entry[1].includes('<lastmod>')) {
+    const expected = entry[1].includes('/blog/pedir-pizzas-empanadas-comida-san-isidro/') ? '2026-12-01' : '2026-12-09';
+    assert(entry[1].includes('/blog/') && entry[1].includes('<lastmod>'+expected+'</lastmod>'), 'lastmod debe ser editorial, no fecha de build.');
+  }
 }
 
 ['# La Colorada', `${siteUrl}/`, 'Blanco Encalada 2229', '10:30 a 15:00', '4897-5432', '[Ubicación](/#ubicacion)', 'Pedidos Programados', 'opciones para vegetarianos o veganos', 'todo el Partido de San Isidro', 'Eventos: contactar directamente por WhatsApp', 'ChIJVxbwP8i6vJURnJyqT_sTvZE'].forEach((text) => {
@@ -162,7 +165,11 @@ for (const path of ['blog', 'blog/pedir-pizzas-empanadas-comida-san-isidro', 'bl
     assert(/precios (claros y )?actualizados/i.test(page), 'Falta mensaje de precios vigentes.');
     assert(/envíos sin cargo/i.test(page), 'Falta mensaje de envío sin cargo.');
   }
+  if (path === 'blog') assert(page.includes('id="experiencias-eventos"'), 'Falta categoría de experiencias.');
+  assert(!page.includes('300 empanadas'), 'Caso pendiente publicado antes de validación.');
   if (path.endsWith('eventos-san-isidro')) {
+    for (const id of ['consulta-evento','event-inquiry','event-date','event-guests','event-food','event-delivery']) assert(page.includes('id="'+id+'"'), 'Falta campo o sección '+id);
+    assert(page.includes('encodeURIComponent') && page.includes('Enviar la consulta no confirma el pedido'), 'Flujo de WhatsApp incompleto.');
     for (const name of ['UAR', 'Pfizer', 'Glow Up']) assert(page.includes(name), 'Falta cliente: ' + name);
     assert(page.includes('https://wa.me/'), 'Falta contacto para eventos.');
   }
