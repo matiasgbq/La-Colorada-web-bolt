@@ -17,3 +17,7 @@ En la home completa, el bloque editorial aparece después de ubicación y antes 
 Los dos recorridos comerciales llevan a #menu y #ubicacion al montar la home. El blog genera su HTML completo y carga la medición existente sólo en producción. GA4 registra page_view por ruta y blog_cta_click con blog_path y destination_section. Un clic expresa intención; la confirmación del local ocurre por WhatsApp. Matías confirmó el primer piso del Local 15.
 
 La foto real LC-CONT-009 acompaña la descripción de las comidas en el artículo de eventos. El caso Colegio San Andrés conserva su atribución independiente.
+
+## Actualización de imagen — 09/12/2026
+
+Se reemplaza exclusivamente la foto interior de la mesada del artículo de eventos por `public/images/blog/ensaladas-eventos-ilustracion.webp`, imagen generada con IA y aprobada por Matías. WebP de 1200 × 900, 232650 bytes. Se conserva la foto original en el repositorio y se identifica la nueva como ilustrativa. No representa un pedido real específico.

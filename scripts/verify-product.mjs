@@ -168,6 +168,9 @@ for (const path of ['blog', 'blog/pedir-pizzas-empanadas-comida-san-isidro', 'bl
   if (path === 'blog') assert(page.includes('id="experiencias-eventos"'), 'Falta categoría de experiencias.');
   assert(!page.includes('300 empanadas'), 'Caso pendiente publicado antes de validación.');
   if (path.endsWith('eventos-san-isidro')) {
+    assert(page.includes('/images/blog/ensaladas-eventos-ilustracion.webp'), 'Falta la nueva imagen ilustrativa de ensaladas.');
+    assert(!page.includes('/images/blog/ensaladas-pollo-grille-la-colorada.jpg'), 'Sigue publicada la antigua foto de la mesada.');
+    assert(page.includes('Ensaladas individuales para oficinas y eventos. Imagen ilustrativa generada con IA.'), 'Falta aclaración editorial de la nueva imagen.');
     for (const id of ['consulta-evento','event-inquiry','event-date','event-guests','event-food','event-delivery']) assert(page.includes('id="'+id+'"'), 'Falta campo o sección '+id);
     assert(page.includes('encodeURIComponent') && page.includes('Enviar la consulta no confirma el pedido'), 'Flujo de WhatsApp incompleto.');
     for (const name of ['UAR', 'Pfizer', 'Glow Up']) assert(page.includes(name), 'Falta cliente: ' + name);
