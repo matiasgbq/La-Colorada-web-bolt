@@ -158,7 +158,11 @@ for (const path of ['blog', 'blog/pedir-pizzas-empanadas-comida-san-isidro', 'bl
   assert(sitemap.split('<loc>'+siteUrl+'/'+path+'/</loc>').length === 2, 'URL de blog duplicada.');
 
   for (const match of page.matchAll(/<img[^>]+src="([^"]+)"/g)) {
-    assert(existsSync(join(distDirectory, match[1].replace(/^\//, ''))), 'Imagen blog inexistente: ' + match[1]);
+    if (/^https:\/\//.test(match[1])) {
+      assert(preview && (match[1] === 'https://uar.com.ar/wp-content/uploads/MarcaUAR-horizontal.svg' || match[1].startsWith('https://cdn.pfizer.com/pfizercom/2022-10/Pfizer_Logo_Color_CMYK.png?')), 'Logo externo no autorizado fuera de preview.');
+    } else {
+      assert(existsSync(join(distDirectory, match[1].replace(/^\//, ''))), 'Imagen blog inexistente: ' + match[1]);
+    }
   }
   if (path !== 'blog') {
     assert(page.includes('"BlogPosting"'), 'Falta datos estructurados del artículo.');
