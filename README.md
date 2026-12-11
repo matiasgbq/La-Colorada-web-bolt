@@ -32,9 +32,9 @@ Desde el 18/11/2026, el personal del local usa [Precios y pedido de mostrador](h
 - La lista consulta el [catálogo publicado](https://lacoloradacocina.com.ar/catalogo.json) al abrir, al volver a la pestaña, cada cinco minutos mientras esté visible y al pulsar **Actualizar precios**. Los cambios de precio se hacen en el catálogo.
 - El proyecto separado de Vercel `la-colorada-precios-local` despliega desde `main` con raíz `tools/precios-local`. Después de publicar, verificar que abra la lista, que se puedan agregar platos y que `/api/catalog` entregue datos.
 
-### Métricas web (preview V2, #147)
+### Métricas web (V3 sincronización automática en preview, #147)
 
-El módulo `/metricas.html` en la herramienta interna incorpora visualización de tráfico, campañas, SEO, geografía agregada y resultados comerciales mediante informes privados cargados en memoria; sin conexión automática ni datos comerciales publicados. Ver [documentación](documentation/tablero-interno.md).
+El módulo `/metricas.html` en la herramienta interna incorpora visualización de tráfico, campañas, SEO, geografía agregada y resultados comerciales mediante snapshots privados de Supabase, consultados automáticamente tras iniciar sesión. Sin datos comerciales publicados. La sincronización diaria requiere configurar credenciales y verificar el primer run. Ver [documentación](documentation/tablero-interno.md).
 
 ### Visión de evolución del panel interno
 

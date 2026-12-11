@@ -1,0 +1,25 @@
+name: Sync web metrics
+on:
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: la-colorada-metrics-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Read official sources and publish private snapshot
+        env:
+          LC_GOOGLE_SERVICE_ACCOUNT: ${{ secrets.LC_GOOGLE_SERVICE_ACCOUNT }}
+          LC_METRICS_INGEST_SECRET: ${{ secrets.LC_METRICS_INGEST_SECRET }}
+        run: python scripts/sync-web-metrics.py
