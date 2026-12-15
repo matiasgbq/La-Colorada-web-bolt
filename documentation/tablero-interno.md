@@ -1,6 +1,16 @@
 # Herramienta interna de La Colorada
 
-## Uso actual
+## Central de pedidos y agentes · 15/12/2026
+
+La central guarda pedidos e ítems en Supabase. La API de agentes desplegada es la Edge Function `la-colorada-mcp`. El acceso requiere OAuth, operador y cliente autorizados. El alta del complemento y el consentimiento del usuario son pasos distintos. Al verificar el 15/12 las dos listas de autorización estaban vacías. Para probar la conexión, iniciar sesión y ejecutar primero `consultar_reglas` y una consulta de catálogo. Comprobar una carga con la próxima comanda autorizada y verificar el ID en la central.
+
+Consultá consultar_reglas al comenzar. Si el operador pide verificar una comanda, usá consultar_pedidos y compará dirección, cantidades, sabores y total. Una consulta no autoriza duplicar un pedido.
+
+Para cargar un pedido, leé la comanda y buscá los códigos en consultar_catalogo. Si la altura, localidad, sabor o cantidad son ambiguos, pedí sólo el dato que falta. Para delivery usá validar_direccion y corroborá calle, altura y localidad con el operador. La herramienta propone una búsqueda en el mapa. Para retiro indicá retiro en local.
+
+Cotizá con cotizar_pedido y pasá sus mismos ítems y cotizacion_id a crear_pedido. Generá un UUID request_id por operación y conservá ese valor para reintentos del mismo pedido. Ante cotización vencida, volvé a cotizar y comunicá cualquier cambio de precio antes de cargar. Informá ID, total y estado devueltos por la central. Si la respuesta es incierta, verificá el pedido antes de reintentar. Para corregir un domicilio de un pedido existente usá corregir_direccion con el ID verificado y la dirección confirmada. Si falta conexión o autorización, indicá el bloqueo y conservá los datos como borrador.
+
+## Antecedentes del panel de mostrador · noviembre de 2026
 
 Desde el 18/11/2026 el personal usa https://la-colorada-precios-local.vercel.app/ en la computadora del local. Es la base que Matías quiere evolucionar a un tablero de trabajo interno.
 
