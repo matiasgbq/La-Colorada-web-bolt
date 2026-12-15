@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es-AR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>La Colorada · Prototipo de guarniciones</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f2ee;color:#282421;font:16px/1.5 system-ui,sans-serif}main{max-width:520px;margin:auto;padding:24px 16px}h1{font-size:24px;margin:0 0 8px}p{margin:0 0 16px}small{color:#625a53}.card{background:white;padding:20px;border:1px solid #ded7d1;border-radius:18px}h2{margin:0;font-size:21px}fieldset{border:0;margin:20px 0;padding:0}legend{font-weight:700;margin-bottom:8px}label{display:flex;align-items:center;gap:12px;min-height:54px;padding:10px 12px;border:1px solid #ded7d1;border-radius:12px;margin-bottom:8px;cursor:pointer}label:has(input:checked){border:2px solid #a21d31;padding:9px 11px;background:#fff5f6}input{width:20px;height:20px;accent-color:#a21d31;flex-shrink:0}.price{margin-left:auto;white-space:nowrap;font-weight:600;font-size:14px}.total{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ded7d1;padding-top:16px}.total strong{font-size:25px;color:#9d2030}button{width:100%;min-height:50px;border:0;border-radius:12px;background:#a21d31;color:white;font:700 16px system-ui;margin-top:16px;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #222;outline-offset:3px}#result{margin-top:12px;color:#2b5937;font-weight:600}.note{margin-top:16px;font-size:14px;color:#625a53}
+</style></head><body><main><small>LA COLORADA · DISEÑO EN REVISIÓN</small><h1>Elegí tu guarnición</h1><p>Prototipo local: no envía pedidos ni modifica la carta.</p>
+<section class="card"><h2>Milanesa de ternera al horno</h2><small>Precio base $13.000</small>
+<fieldset><legend>Una guarnición por plato</legend>
+<label><input type="radio" name="side" value="Ensalada" data-price="0" checked><span>Ensalada (incluida)</span><span class="price">Incluida</span></label>
+<label><input type="radio" name="side" value="Papas al horno" data-price="0"><span>Papas al horno</span><span class="price">Sin extra*</span></label>
+<label><input type="radio" name="side" value="Zanahoria y huevo" data-price="0"><span>Zanahoria y huevo</span><span class="price">Sin extra*</span></label>
+<label><input type="radio" name="side" value="Arroz con queso" data-price="0"><span>Arroz con queso</span><span class="price">Sin extra*</span></label>
+<label><input type="radio" name="side" value="Puré de papas" data-price="1000"><span>Puré de papas</span><span class="price">+$1.000</span></label>
+<label><input type="radio" name="side" value="Puré de calabaza" data-price="1500"><span>Puré de calabaza</span><span class="price">+$1.500</span></label>
+<label><input type="radio" name="side" value="Puré mixto" data-price="1500"><span>Puré mixto (papa y calabaza)</span><span class="price">+$1.500</span></label>
+</fieldset><div class="total"><span>Total por plato</span><strong id="total" aria-live="polite">$13.000</strong></div><button id="demo" type="button">Simular agregar al pedido</button><p id="result" role="status"></p></section>
+<p class="note">* Sin recargo indicado en el fragmento de WhatsApp; confirmar con Lucho. El renglón anterior con $500 está cortado y no se incorpora. Las porciones aparte permanecen internas. Confirmar disponibilidad diaria antes de publicar.</p></main>
+<script>
+const money=n=>'$'+n.toLocaleString('es-AR');const selected=()=>document.querySelector('input[name="side"]:checked');const sum=()=>13000+Number(selected().dataset.price);
+document.querySelectorAll('input[name="side"]').forEach(r=>r.addEventListener('change',()=>{document.getElementById('total').textContent=money(sum());document.getElementById('result').textContent='';}));
+document.getElementById('demo').addEventListener('click',()=>{document.getElementById('result').textContent='Milanesa de ternera con '+selected().value+' · '+money(sum())+' (simulación)';});
+</script></body></html>
