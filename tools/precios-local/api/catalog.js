@@ -37,6 +37,16 @@ export default async function handler(_request, response) {
     if (addons.size) {
       prices.push({ name: 'Adicionales', items: Array.from(addons.values(), toPriceRow) });
     }
+    // Precios operativos: exclusivos de la Central, no del catálogo público.
+    prices.push({
+      name: 'Guarniciones y cambios (interno)',
+      items: [
+        { code: 'GUAR-INT-01', name: 'Cambio de guarnición a puré de papas', price: 1000, attributes: ['Adicional'] },
+        { code: 'GUAR-INT-02', name: 'Cambio de guarnición a puré de calabaza', price: 1500, attributes: ['Adicional'] },
+        { code: 'GUAR-INT-03', name: 'Puré de papas — porción aparte', price: 5000, attributes: ['Porción'] },
+        { code: 'GUAR-INT-04', name: 'Puré de calabaza — porción aparte', price: 6000, attributes: ['Porción'] },
+      ],
+    });
     response.status(200).json(prices);
   } catch {
     response.status(502).json({ error: 'No se pueden consultar los precios publicados.' });
