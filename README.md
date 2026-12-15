@@ -38,10 +38,10 @@ El módulo `/metricas.html` en la herramienta interna incorpora visualización d
 
 ### Visión de evolución del panel interno
 
-Esta misma dirección es la base de un futuro **sistema interno de organización y operación del local**, no solamente una calculadora: se busca ordenar la recepción de pedidos, el seguimiento de preparación, retiro y delivery, el trabajo entre mostrador y cocina y la administración autorizada del catálogo. Es una **visión en descubrimiento**, no un diseño cerrado ni funcionalidades ya disponibles. Los flujos, roles, persistencia, impresión y conexiones con WhatsApp se decidirán con Matías y Lucho a partir del uso real.
+La central ya registra pedidos e ítems en Supabase. La API MCP permite cotizar, consultar y cargar pedidos con OAuth para operadores y clientes habilitados. Consultar el flujo, el estado de conexión y los antecedentes del mostrador en [Herramienta interna](documentation/tablero-interno.md).
 
 - **Estado y alcance vigente:** [documentación de la herramienta interna](documentation/tablero-interno.md).
-- **Pedidos y operación futura:** Issue #29.
+- **Seguimiento de pedidos y evolución:** Issue #29.
 - **Editor de productos y precios:** Issues #8 y #24, sujetos a prototipo y aprobación.
 - **Sincronización de canales y flyers:** Issue #120.
 - **Sistema de trabajo multiagente y mantenimiento documental:** [AGENTS.md](AGENTS.md) y [plantilla de PR](.github/pull_request_template.md).
