@@ -2,6 +2,7 @@
 
 interface ImportMetaEnv {
   readonly VITE_SITE_MODE?: 'landing' | 'full';
+  readonly VITE_PEDIDOS_WEB?: 'true' | 'false';
 }
 
 interface ImportMeta {

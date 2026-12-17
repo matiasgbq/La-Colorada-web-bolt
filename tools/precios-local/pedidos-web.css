@@ -1,0 +1,58 @@
+main { max-width: 68rem; padding-block: 2rem; }
+.bar, .card-top, .actions { display: flex; align-items: center; justify-content: space-between; gap: .65rem; flex-wrap: wrap; }
+.bar a { color: #742323; font-weight: 650; text-underline-offset: .22em; }
+header .brand { margin: 1rem 0 .25rem; font-size: .8rem; }
+.brand span { color: #756154; }
+h1 { letter-spacing: -.04em; }
+header > p:last-child { max-width: 44rem; line-height: 1.55; color: #5c4942; }
+#access { max-width: 26rem; margin: 2rem auto; }
+form { display: grid; gap: 1rem; padding: 1.5rem; }
+label { display: grid; gap: .4rem; font-size: .9rem; font-weight: 650; }
+input, select, button { box-sizing: border-box; font-size: 1rem; }
+select { border: 1px solid #80716e; border-radius: .4rem; min-height: 44px; font: inherit; background: white; padding: .5rem; }
+input, select { font-weight: 400; color: #241d1b; }
+button { font-weight: 650; padding-inline: 1rem; }
+button:hover:not(:disabled) { filter: brightness(.92); }
+:focus-visible { outline: 3px solid #255782; outline-offset: 3px; }
+.secondary { background: #f7eee7; color: #742323; }
+#message { font-weight: 600; color: #862626; }
+#message.success { color: #165736; }
+#definition { color: #68544b; font-size: .88rem; margin: .65rem 0 1.5rem; line-height: 1.4; }
+.filters { align-items: end; gap: 1rem; }
+.filters label { flex: 1 1 11rem; min-width: 0; }
+#summary { display: grid; grid-template-columns: repeat(4,1fr); gap: .75rem; margin: 1.35rem 0 .5rem; }
+#summary div, article, #cards > p { padding: 1rem; border-radius: .7rem; border: 1px solid #e2d6cb; background: #fff; }
+#summary div { display: grid; align-content: space-between; gap: .5rem; color: #51413b; font-size: .92rem; }
+#summary strong { color: #382621; font-size: 1.7rem; font-variant-numeric: tabular-nums; }
+#summary div:first-child { background: #742323; color: #fff; }
+#summary div:first-child strong { color: white; }
+#summary div:nth-child(3) { background: #edf7ee; color: #134c34; border-color: #c8dfcf; }
+h2:not(#access-title) { background: transparent; color: #382621; padding: 0; }
+#cards { display: grid; gap: .8rem; margin-top: .8rem; }
+.card-top { justify-content: flex-start; }
+.card-top h3 { margin: 0; font-size: 1.15rem; letter-spacing: .03em; }
+time { color: #68544b; font-size: .92rem; }
+.card-top strong { margin-left: auto; font-size: 1.18rem; }
+.tag { padding: .3rem .6rem; font-size: .82rem; font-weight: 700; border-radius: 1rem; }
+.pendiente { background: #fff0ce; color: #77420a; }
+.whatsapp_recibido { background: #e0f3e5; color: #12482b; }
+.sin_mensaje { background: #eae8e7; color: #504c49; }
+ul { padding-left: 1.25rem; line-height: 1.65; }
+.actions { justify-content: flex-end; border-top: 1px solid #efe4de; padding-top: .8rem; }
+.actions button:first-child:not(.secondary) { background: #176244; }
+@media (max-width: 650px) {
+  main { padding-block: 1rem; }
+  #summary { grid-template-columns: repeat(2, 1fr); gap: .5rem; margin-top: .85rem; }
+  #summary div { font-size: .85rem; padding: .7rem; gap: .25rem; }
+  #summary strong { font-size: 1.35rem; }
+  .filters { display: grid; gap: .6rem; grid-template-columns: repeat(2,minmax(0, 1fr)); }
+  .filters label { grid-column: auto; }
+  .filters input, .filters select { width: 100%; min-width: 0; padding-inline: .4rem; }
+  #definition { font-size: .82rem; margin-bottom: .95rem; }
+  .filters button, .actions button { flex: 1 1 auto; }
+  .card-top { gap: .55rem; }
+  .card-top h3 { flex: 1 0 60%; }
+}
+@media (max-width: 365px) {
+  .filters { grid-template-columns: 1fr; }
+}

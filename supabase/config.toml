@@ -1,0 +1,5 @@
+project_id = "la-colorada-web"
+# Anonymous POST is write-only. Operator requests verify the access token
+# against Auth and an active La Colorada membership inside the handler.
+[functions.la-colorada-pedidos-web]
+verify_jwt = false

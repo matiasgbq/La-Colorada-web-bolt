@@ -1,4 +1,4 @@
-import type { Dish } from './types';
+import type { Dish } from './types.ts';
 
 /** Missing availability means unknown, not hidden. Explicit false hides the dish. */
 export function isPublicDish(dish: Pick<Dish, 'active' | 'available'>) {

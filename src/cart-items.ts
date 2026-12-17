@@ -1,5 +1,5 @@
-import type { CartItem, Dish } from '@/types';
-import { isPublicDish } from './catalog';
+import type { CartItem, Dish } from './types.ts';
+import { isPublicDish } from './catalog.ts';
 
 export function preparePromoDish(dish: Dish, choices: Record<string, number>, catalog: Dish[]): Dish | null {
   const promo = dish.promo;

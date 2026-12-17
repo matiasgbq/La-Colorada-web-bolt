@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://gwvaixuymtctmzrfoewl.supabase.co; form-action 'none'; base-uri 'none'">
+  <title>Pedidos de la página · La Colorada</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/pedidos-web.css">
+  <script src="/central-public.js" defer></script>
+  <script src="/pedidos-web.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="bar">
+        <a href="/">← Central de pedidos</a>
+        <button type="button" class="secondary" id="logout" hidden>Cerrar sesión</button>
+      </div>
+      <p class="brand">LA COLORADA <span>· PILOTO</span></p>
+      <h1>Pedidos de la página</h1>
+      <p>Buscá la referencia <strong>WEB</strong> del mensaje de WhatsApp y marcá su recepción.
+        Estos carritos quedan fuera de cocina y de las ventas.</p>
+    </header>
+    <section id="access" aria-labelledby="access-title">
+      <h2 id="access-title">Acceso del equipo</h2>
+      <form id="login" method="post">
+        <label>Correo electrónico<input id="email" autocomplete="username" type="email" required></label>
+        <label>Contraseña<input id="password" autocomplete="current-password" type="password" required></label>
+        <button id="enter" disabled>Ver pedidos de la página</button>
+      </form>
+    </section>
+    <p id="message" role="status"></p>
+    <div id="inbox" hidden>
+      <div class="bar filters">
+        <label>Día del clic en Argentina<input type="date" id="day" required></label>
+        <label>Referencia<input type="search" id="find" placeholder="Ej. WEB-1234-ABCD" maxlength="18"></label>
+        <label>Estado<select id="state">
+          <option value="">Todos</option><option value="pendiente">A verificar</option>
+          <option value="whatsapp_recibido">WhatsApp recibido</option><option value="sin_mensaje">Sin mensaje</option>
+        </select></label>
+        <button id="refresh-web" type="button">Actualizar</button>
+      </div>
+      <div id="summary"></div>
+      <p id="definition" hidden>El porcentaje muestra cuántos carritos del día tienen mensaje verificado. Puede subir a medida que se revisan los pendientes.</p>
+      <div class="bar"><h2>Carritos del día</h2><small id="updated"></small></div>
+      <div id="cards"></div>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Herramienta interna de La Colorada
 
-## Uso actual
+## Mostrador · antecedentes de noviembre de 2026
 
 Desde el 18/11/2026 el personal usa https://la-colorada-precios-local.vercel.app/ en la computadora del local. Es la base que Matías quiere evolucionar a un tablero de trabajo interno.
 
@@ -61,3 +61,20 @@ No se verificaron métricas de GA4, indexación efectiva de Google ni la ficha d
 Nueva entrada `Métricas web` en la central: KPIs, comparación 7/28 días, campañas /v1 y /o, directo/otros/sin atribución, embudo de sesiones, tendencia diaria, mapa esquemático de ciudades con coordenadas aproximadas, SEO, dispositivos, páginas, promos, Business Profile y pedidos confirmados. Importa informes privados JSON v1 GSC o v2 multif fuente únicamente en memoria de la pestaña; no se publican datos comerciales ni se consulta la API de pedidos. Mapa con umbral de 5 sesiones por ciudad, sin direcciones; coordenadas ausentes permanecen sin dibujar. Plantilla vacía, no datos simulados. `—` significa no disponible. Pendiente conexión de lectura privada y sincronización oficial GA4/GSC/GBP/central, validación en navegador y aprobación de merge. Ejecutar `node tools/precios-local/metrics-model.test.js` para reglas de datos.
 
 Exportador local opcional en `scripts/export-web-metrics.py`; produce informe privado desde APIs oficiales GA4/GSC, requiere OAuth de lectura y verificación real. No publica el archivo ni credenciales. Pruebas del modelo incluidas en `npm run verify`.
+
+## Pedidos de la página
+
+Piloto #161 de la iniciativa #29. **En prueba local, pendiente de aprobación y activación.** La Central actual ya guarda pedidos en Supabase y tiene una vista de cocina. La descripción de la calculadora de noviembre es histórica.
+
+1. En la web, el cliente revisa el carrito validado. Solo al pulsar **Enviar por WhatsApp** se intenta enviar la copia y se abre el enlace habitual con la referencia `WEB-XXXX-XXXX`. Cerrar el diálogo o pulsar un enlace sin carrito no genera registros.
+2. En la Central, abrir **Pedidos de la página**. Se conserva la pestaña del mostrador. Ingresar con una cuenta del equipo habilitada. La bandeja abre el día de Argentina y se actualiza cada 30 segundos mientras está visible en la fecha actual. Para un mensaje tardío elegir la fecha del clic.
+3. Buscar la referencia del mensaje recibido y comparar platos, variantes y cantidades. Si coincide, pulsar **Marcar WhatsApp recibido**. Si todavía hay dudas dejar **A verificar**. Usar **Sin mensaje** únicamente después de revisar el chat. **Volver a verificar** permite corregir. Si otro operador cambió la marca, actualizar y volver a revisar.
+4. Acordar el pedido por WhatsApp y continuar con el procedimiento normal del local. La bandeja no crea comandas, no cambia estados operativos y no registra pagos. Si el cliente editó el texto o falta una copia, atender el mensaje igualmente. [Indicadores y límites](analytics.md#cotejo-de-carritos-con-whatsapp--piloto-161).
+
+### Activación y reversión
+
+- Validar con Matías el alcance y los operadores. La captura conserva referencia, fecha, platos, cantidades, variantes y precios recalculados desde el catálogo. Dirección, datos de pago y notas se quedan en WhatsApp. La marca guarda quién revisó y cuándo.
+- Tras aprobación, aplicar solo la migración `lc_pedidos_web_piloto` y desplegar la función `la-colorada-pedidos-web` en el Supabase de la Central. Incluir las dependencias de `src/catalog.ts` y `src/cart-items.ts`. Revisar primero el historial remoto. No aplicar otras migraciones ni cambiar la configuración global de Auth.
+- El POST de la web es anónimo, validado como entrada no confiable y sin lectura. La tabla aislada tiene RLS y permisos exclusivos del servidor. La función exige identidad verificada y membresía activa de operador o administrador en `la_colorada_mcp_members` para leer y revisar. No concede accesos. El piloto limita altas a 120 por minuto y evita informar totales parciales si la consulta del día supera 500 registros o llega truncada.
+- Verificar acceso autorizado y rechazo anónimo en la Central publicada con la captura apagada. Recién entonces habilitar `VITE_PEDIDOS_WEB=true` en el build de producción de Cloudflare Pages. Solo actúa en el dominio oficial y www. Probar una referencia acordada con el equipo, cotejar reintento, cantidades y ausencia en cocina. Identificar esas pruebas al interpretar el día. Los previews no escriben datos reales.
+- Para desactivar, quitar la variable o ponerla en `false` y reconstruir la web. Deshabilitar el ingreso en el servidor si fuera necesario detener también clientes con una versión anterior abierta. Conservar las revisiones. Verificar periódicamente el volumen y acordar la retención antes de ampliar el piloto.

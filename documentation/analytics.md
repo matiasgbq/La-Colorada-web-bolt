@@ -31,6 +31,14 @@ Probar instalación desde GA4/Tag Assistant, revisar una sola carga de gtag y un
 
 Guía oficial: https://support.google.com/analytics/answer/9322688?hl=es
 
+## Cotejo de carritos con WhatsApp · piloto #161
+
+El clic final del carrito mantiene el único `whatsapp_click` con `contact_position=order_modal`. Al habilitar el piloto, en paralelo se intenta guardar una copia del carrito en [Pedidos de la página](tablero-interno.md#pedidos-de-la-página). GA4 nunca recibe la referencia, los renglones ni el resultado de la revisión.
+
+- **Carritos únicos del día** cuenta referencias guardadas al continuar hacia WhatsApp. Un reintento con el mismo carrito abierto conserva la referencia. Una modificación del contenido o recarga de la página puede generar otra. Si la captura falla, el mensaje igual puede llegar.
+- **Porcentaje con WhatsApp recibido** divide las referencias marcadas como recibidas por el equipo por todos los carritos registrados el día del clic en Argentina. Queda provisional mientras haya pendientes. Sin registros se muestra una raya. Un error de consulta deja el indicador sin datos.
+- Los enlaces directos, las sesiones de GA4 y los mensajes sin referencia quedan fuera del cálculo. La revisión humana acredita recepción del mensaje. La aceptación del pedido, su preparación y el cobro se verifican por separado. El piloto no alimenta ventas ni cambia la tarea semanal.
+
 ## Reporte de los lunes
 
 Periodo: lunes a domingo anterior en zona horaria Argentina. Emitir reporte semanal a las 09:00 de Argentina, cuando exista acceso verificable a GA4. Identificar fecha de extracción; domingo puede contener datos aún pendientes de procesamiento.

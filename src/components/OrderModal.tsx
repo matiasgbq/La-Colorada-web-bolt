@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { X, MessageCircle, Check } from 'lucide-react';
 import type { CartItem } from '../types';
 import { formatARS } from '../cart';
+import { recordWebCart, webCart, webReference } from '@/web-order';
 
 export function OrderModal({
   open,
@@ -16,6 +17,9 @@ export function OrderModal({
   total: number;
   waUrl: string;
 }) {
+  const lines = webCart(items);
+  // A second tap or reopening the same cart must not create a second attempt.
+  const id = useMemo(() => lines ? crypto.randomUUID() : null, [lines]);
   const ref = useRef<HTMLDialogElement>(null);
   const [address, setAddress] = useState('');
   const [payment, setPayment] = useState('');
@@ -30,6 +34,7 @@ export function OrderModal({
   }, [open]);
 
   if (!open) return null;
+  if (id) url.searchParams.set('text', (url.searchParams.get('text') ?? '') + '\nReferencia: ' + webReference(id));
 
   return (
     <dialog
@@ -92,6 +97,10 @@ export function OrderModal({
               <textarea value={notes} onChange={e => setNotes(e.target.value)} maxLength={250} className="block w-full mt-1 p-3 rounded-xl ring-1 ring-ink-200 font-normal" />
             </label>
           </div>
+          {id && <p className="mb-2 text-xs text-ink-600">
+            Al continuar, compartís el carrito <strong>{webReference(id)}</strong> con el local.
+            La dirección, el pago y las aclaraciones van solo por WhatsApp.
+          </p>}
           <div className="flex items-center gap-2 text-xs text-ink-400 mb-5">
             <Check className="w-4 h-4 text-green-600" />
             Se abrirá WhatsApp con el mensaje listo. Envialo y esperá la confirmación del local.
@@ -103,7 +112,10 @@ export function OrderModal({
             data-contact-position="order_modal"
             target="_blank"
             rel="noreferrer"
-            onClick={onClose}
+            onClick={() => {
+              if (id && lines) void recordWebCart(id, lines).catch(() => { /* El mensaje sigue disponible. */ });
+              onClose();
+            }}
             className="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-[#25D366] text-white font-bold hover:brightness-95 transition"
           >
             <MessageCircle className="w-5 h-5" />

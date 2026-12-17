@@ -20,7 +20,7 @@ const menuData = load(data);
 const { MENU, TART_SALAD_ADDON } = menuData;
 const catalogRules = load(readFileSync('src/catalog.ts', 'utf8'));
 const { prepareCartDish, addCartItem, setCartQuantity, cartTotals, buildOrderText } =
-  load(readFileSync('src/cart-items.ts', 'utf8'), { './catalog': catalogRules });
+  load(readFileSync('src/cart-items.ts', 'utf8'), { './catalog.ts': catalogRules });
 const dishes = Object.values(MENU).flat();
 assert.equal(new Set(dishes.map((dish) => dish.id)).size, dishes.length);
 assert.equal(new Set([...dishes.map((dish) => dish.code), TART_SALAD_ADDON.code]).size, dishes.length + 1);
@@ -173,7 +173,7 @@ assert.throws(() => readOrderCatalog({ schemaVersion: '2.0', categories: [] }));
 const invalidCatalog = JSON.parse(JSON.stringify(catalog));
 invalidCatalog.categories[0].items[0].price = -1;
 assert.throws(() => readOrderCatalog(invalidCatalog));
-const { reconcileCart } = load(readFileSync('src/cart-items.ts', 'utf8'), { './catalog': catalogRules });
+const { reconcileCart } = load(readFileSync('src/cart-items.ts', 'utf8'), { './catalog.ts': catalogRules });
 const oldCart = [{ dish: prepareCartDish(tart, true), qty: 2 }];
 let checked = reconcileCart(oldCart, [{ ...tart, price: 10000 }]);
 assert.equal(checked.items[0].dish.price, 12500);
@@ -187,7 +187,7 @@ assert.equal(reconcileCart(oldCart, []).items.length, 0);
 assert.equal(reconcileCart(oldCart, [tart]).changes.length, 0);
 console.log('✅ Estados, ocultar/restaurar, lectura de catálogo y cambios de carrito validados.');
 
-const { preparePromoDish } = load(readFileSync('src/cart-items.ts', 'utf8'), { './catalog': catalogRules });
+const { preparePromoDish } = load(readFileSync('src/cart-items.ts', 'utf8'), { './catalog.ts': catalogRules });
 const promo1 = MENU.promos[0], promo2 = MENU.promos[1], promo3 = MENU.promos[2];
 assert.equal(preparePromoDish(promo1, {EMP001: 5}, dishes), null);
 assert.equal(preparePromoDish(promo1, {EMP003: 6}, dishes), null);
