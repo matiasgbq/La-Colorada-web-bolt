@@ -32,6 +32,10 @@ Desde el 18/11/2026, el personal del local usa [Precios y pedido de mostrador](h
 - La lista consulta el [catálogo publicado](https://lacoloradacocina.com.ar/catalogo.json) al abrir, al volver a la pestaña, cada cinco minutos mientras esté visible y al pulsar **Actualizar precios**. Los cambios de precio se hacen en el catálogo.
 - El proyecto separado de Vercel `la-colorada-precios-local` despliega desde `main` con raíz `tools/precios-local`. Después de publicar, verificar que abra la lista, que se puedan agregar platos y que `/api/catalog` entregue datos.
 
+### Historial web (piloto #161, parte de #29)
+
+Al elegir **Enviar por WhatsApp**, el carrito se registra en el historial privado de la Central, separado de pedidos, ventas y cocina. El celular es opcional. Administración puede ver coincidencias por número y comparar la dirección con pedidos anteriores vinculados. WhatsApp sigue siendo el canal de recepción y confirmación. La captura queda apagada por defecto. Ver [operación y activación del piloto](documentation/tablero-interno.md#historial-web).
+
 ### Métricas web (preview V2, #147)
 
 El módulo `/metricas.html` en la herramienta interna incorpora visualización de tráfico, campañas, SEO, geografía agregada y resultados comerciales mediante informes privados cargados en memoria; sin conexión automática ni datos comerciales publicados. Ver [documentación](documentation/tablero-interno.md).

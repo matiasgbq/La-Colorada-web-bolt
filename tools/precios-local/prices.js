@@ -349,8 +349,6 @@ loadPrices();
 const ordersList = document.querySelector('#active-orders-list');
 const ordersCount = document.querySelector('#active-orders-count');
 const ordersStatus = document.querySelector('#active-orders-status');
-const SUPABASE_URL = 'https://gwvaixuymtctmzrfoewl.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_7N_w5yr54EyyPzs5nwfkqA_h8I5vbvl';
 const ORDER_STATES = [
   ['recibido', 'Recibido'],
   ['en_preparacion', 'Preparando'],

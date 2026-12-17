@@ -1,6 +1,6 @@
 # Herramienta interna de La Colorada
 
-## Uso actual
+## Mostrador · antecedentes de noviembre de 2026
 
 Desde el 18/11/2026 el personal usa https://la-colorada-precios-local.vercel.app/ en la computadora del local. Es la base que Matías quiere evolucionar a un tablero de trabajo interno.
 
@@ -61,3 +61,26 @@ No se verificaron métricas de GA4, indexación efectiva de Google ni la ficha d
 Nueva entrada `Métricas web` en la central: KPIs, comparación 7/28 días, campañas /v1 y /o, directo/otros/sin atribución, embudo de sesiones, tendencia diaria, mapa esquemático de ciudades con coordenadas aproximadas, SEO, dispositivos, páginas, promos, Business Profile y pedidos confirmados. Importa informes privados JSON v1 GSC o v2 multif fuente únicamente en memoria de la pestaña; no se publican datos comerciales ni se consulta la API de pedidos. Mapa con umbral de 5 sesiones por ciudad, sin direcciones; coordenadas ausentes permanecen sin dibujar. Plantilla vacía, no datos simulados. `—` significa no disponible. Pendiente conexión de lectura privada y sincronización oficial GA4/GSC/GBP/central, validación en navegador y aprobación de merge. Ejecutar `node tools/precios-local/metrics-model.test.js` para reglas de datos.
 
 Exportador local opcional en `scripts/export-web-metrics.py`; produce informe privado desde APIs oficiales GA4/GSC, requiere OAuth de lectura y verificación real. No publica el archivo ni credenciales. Pruebas del modelo incluidas en `npm run verify`.
+
+## Historial web
+
+Piloto #161 de la iniciativa #29. **En prueba local, pendiente de aprobación y activación.** La descripción del mostrador de noviembre es histórica. El piloto registra carritos en una tabla privada de la Central. La atención y la confirmación siguen por WhatsApp.
+
+1. El cliente revisa el carrito validado. El celular con código de área es opcional. Solo **Enviar por WhatsApp** dispara la copia y abre el mensaje habitual con la referencia `WEB-XXXX-XXXX`. El ingreso no depende de una sesión abierta del personal. Una caída de la captura no bloquea el enlace.
+2. Para consultar, abrir **Historial → Ver historial de carritos web** o el acceso directo **Historial web**. Se abre otra pestaña. Elegir el día de Argentina y buscar por referencia. La vista de hoy se actualiza cada 30 segundos mientras esté visible.
+3. El operador ve la hora, el detalle y el total del carrito. Solo administración ve las coincidencias por celular, puede buscar por los últimos dígitos y desplegar el número y los domicilios. Los botones de revisión se retiraron a pedido de Matías el 17/12/2026. No hay trabajo pendiente para el equipo por un clic web.
+
+### Cómo se compara
+
+- El ingreso admite formatos frecuentes de Argentina con código de área, incluyendo los prefijos nacionales e internacionales habituales. Se conserva la [numeración nacional de diez dígitos](https://www.argentina.gob.ar/pais/codigo-telefonia). Sin un número utilizable se registra el carrito sin celular ni dirección. El pago y las notas van solo en el mensaje de WhatsApp.
+- Al consultar el historial privado se busca una sola ficha activa con el teléfono normalizado del CRM (#125). Solo se cuentan pedidos anteriores al clic, explícitamente vinculados y en estado entregado. Se toma el destino del último de esos pedidos, o la dirección verificada vinculada a ese pedido si falta el texto original. No se infiere identidad por nombre ni se elige la dirección principal de otra entrega.
+- Los carritos web anteriores se distinguen de los pedidos entregados. Si solo hay un antecedente web, se etiqueta como tal. Si hay varias fichas con el mismo número no se atribuyen antecedentes. El cotejo del texto ignora mayúsculas, acentos y puntuación básica, conserva altura, localidad y unidad, y omite retiros y datos insuficientes. No verifica geográficamente el domicilio.
+- El teléfono es declarado por el visitante. Ningún dato previo se devuelve a la web ni se usa para autocompletar. No se modifican clientes, pedidos operativos, cocina ni pagos. Ver [definición de indicadores](analytics.md#historial-web).
+
+### Activación y reversión
+
+- Antes de publicar, acordar con Matías los accesos y el período de conservación. Comprobar las migraciones privadas de miembros (#123) y CRM (#125). El piloto no modifica sus tablas ni sus permisos.
+- Tras aprobación, aplicar solo la migración `lc_pedidos_web_piloto` y desplegar la función `la-colorada-pedidos-web` con las dependencias de `src/catalog.ts` y `src/cart-items.ts`. La migración de esta rama todavía no se aplicó en el entorno compartido. No cambiar la configuración global de Auth.
+- El POST anónimo valida el catálogo y no consulta clientes ni devuelve coincidencias. La tabla tiene RLS y acceso exclusivo del servidor. GET exige usuario verificado y membresía activa en `la_colorada_mcp_members`. Solo el rol administrador puede leer datos de contacto y antecedentes. No se concede acceso por registrar un carrito. El ingreso admite hasta 120 altas por minuto. Si el día supera 500 carritos o llega truncado, no se presentan totales parciales.
+- Validar el rechazo anónimo y la separación de roles en la Central con la captura apagada. Después habilitar `VITE_PEDIDOS_WEB=true` en el build de producción de Cloudflare Pages. Solo actúa en el dominio oficial y www. Usar una prueba acordada y distinguirla del tráfico comercial. Las previews no escriben datos reales.
+- Para desactivar, quitar la variable o ponerla en `false` y reconstruir la web. Si es necesario frenar también pestañas antiguas, cerrar el ingreso del lado servidor.

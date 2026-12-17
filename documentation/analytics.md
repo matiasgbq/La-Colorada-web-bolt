@@ -31,6 +31,14 @@ Probar instalación desde GA4/Tag Assistant, revisar una sola carga de gtag y un
 
 Guía oficial: https://support.google.com/analytics/answer/9322688?hl=es
 
+## Historial web
+
+Piloto #161. Se conserva un solo `whatsapp_click` por clic final con `contact_position=order_modal`. El [historial de la Central](tablero-interno.md#historial-web) funciona en paralelo. GA4 queda fuera del cruce con clientes. No recibe referencias, productos, datos de contacto, domicilios ni coincidencias.
+
+- **Carritos web** cuenta registros distintos del día en Argentina. Repetir el mismo carrito y los mismos datos sin cerrar la página conserva la referencia. Una edición o recarga puede generar otra. Los accesos directos a WhatsApp sin carrito quedan afuera. Si falla el registro, WhatsApp sigue abriendo.
+- **Con celular** cuenta carritos con un número argentino normalizable. **Con entregas previas** exige una sola ficha activa coincidente y al menos un pedido anterior vinculado que figure entregado. **Misma dirección de entrega** compara el texto del domicilio con el del último de esos pedidos. Cada indicador cuenta carritos, incluso si un mismo teléfono aparece varias veces.
+- Los clics no acreditan mensajes recibidos, ventas ni personas únicas. El historial es automático y no tiene marcas de recepción. Los antecedentes se recalculan al consultar, por lo que pueden cambiar al vincular pedidos. La tarea semanal sigue igual.
+
 ## Reporte de los lunes
 
 Periodo: lunes a domingo anterior en zona horaria Argentina. Emitir reporte semanal a las 09:00 de Argentina, cuando exista acceso verificable a GA4. Identificar fecha de extracción; domingo puede contener datos aún pendientes de procesamiento.
