@@ -18,10 +18,10 @@ export function OrderModal({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [address, setAddress] = useState('');
-  const [payment, setPayment] = useState('');
+  const [payment, setPayment] = useState('A convenir con el local');
   const [notes, setNotes] = useState('');
   const url = new URL(waUrl);
-  url.searchParams.set('text', (url.searchParams.get('text') ?? '') + '\nDirección / retiro: ' + (address.trim() || 'A coordinar') + '\nMedio de pago: ' + (payment.trim() || 'A coordinar') + (notes.trim() ? '\nAclaraciones: ' + notes.trim() : ''));
+  url.searchParams.set('text', (url.searchParams.get('text') ?? '') + '\nDirección / retiro: ' + (address.trim() || 'A coordinar') + '\nMedio de pago: ' + payment + (notes.trim() ? '\nAclaraciones: ' + notes.trim() : ''));
   useEffect(() => {
     const dialog = ref.current;
     if (!open || !dialog) return;
@@ -85,8 +85,18 @@ export function OrderModal({
             <label className="block text-sm font-semibold">Dirección, localidad o retiro
               <input value={address} onChange={e => setAddress(e.target.value)} maxLength={180} placeholder="Calle, número, localidad, piso/depto" className="block w-full mt-1 p-3 rounded-xl ring-1 ring-ink-200 font-normal" />
             </label>
-            <label className="block text-sm font-semibold">Medio de pago a consultar
-              <input value={payment} onChange={e => setPayment(e.target.value)} maxLength={80} placeholder="A coordinar con el local" className="block w-full mt-1 p-3 rounded-xl ring-1 ring-ink-200 font-normal" />
+            <label className="block text-sm font-semibold">Medio de pago
+              <select
+                value={payment}
+                onChange={e => setPayment(e.target.value)}
+                className="block w-full mt-1 min-h-12 p-3 rounded-xl bg-white ring-1 ring-ink-200 font-normal text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson-500"
+              >
+                <option value="Efectivo">Efectivo</option>
+                <option value="Transferencia">Transferencia</option>
+                <option value="Tarjeta">Tarjeta</option>
+                <option value="A convenir con el local">A convenir con el local</option>
+              </select>
+              <span className="block mt-1 text-xs font-normal text-ink-500">El pago se coordina con el local. No se cobra online.</span>
             </label>
             <label className="block text-sm font-semibold">Aclaraciones (opcional)
               <textarea value={notes} onChange={e => setNotes(e.target.value)} maxLength={250} className="block w-full mt-1 p-3 rounded-xl ring-1 ring-ink-200 font-normal" />

@@ -85,3 +85,7 @@ Para volver temporalmente a `landing`, cambiar la variable a `VITE_SITE_MODE=lan
 ## Firma del footer — 05/12/2026
 
 Los footers públicos de inicio, carta, especialidades y blog incluyen `Designed by Matias Gonzalez Bernaldo de Quiros` con enlace a [Designed by Matias Gonzalez Bernaldo de Quiros](https://ar.linkedin.com/in/matias-gonzalez-bernaldo-de-quiros-he-him-his-1a78a642), verificado por el perfil público de LinkedIn (nombre y proyecto La Colorada). Es un crédito personal de diseño, sin atribución de propiedad empresarial. Mantiene colores del sitio, foco visible, texto subrayado y adaptación móvil; no incorpora servicios, scripts ni costos adicionales.
+
+## Checkout comercial — selector de pago (09/12/2026, preview)
+
+El modal común de pedido normal y promos usa un selector nativo de medio de pago: Efectivo, Transferencia, Tarjeta o A convenir con el local (predeterminado, editable). La elección se incorpora al mensaje de WhatsApp sin cobrar online ni exigir cuenta. La confirmación sigue a cargo del local. Refs #137. Mi perfil opcional con Google y preferencias guardadas queda en diseño, Issue #154; no se habilita OAuth ni se concede acceso al CRM en este cambio.
