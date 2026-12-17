@@ -1,7 +1,8 @@
 import { historyFor } from './web-history.js';
+import { historyUrl, startGoogle, takeGoogleCode } from './history-google.js';
 const $ = id => document.getElementById(id);
 const api = SUPABASE_URL + '/functions/v1/la-colorada-pedidos-web';
-const isCentral = location.origin === 'https://la-colorada-precios-local.vercel.app';
+const isCentral = location.origin + location.pathname === historyUrl;
 const zone = 'America/Argentina/Buenos_Aires';
 const dateFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: zone });
 const hourFormat = new Intl.DateTimeFormat('es-AR', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -114,7 +115,8 @@ function signOut(message = '') {
   clearData();
   $('inbox').hidden = $('logout').hidden = $('filter-label').hidden = true;
   $('find').placeholder = 'Referencia web';
-  $('access').hidden = $('enter').disabled = false;
+  $('access').hidden = $('enter').disabled = $('google').disabled = false;
+  $('alternative').open = false;
   $('find').value = $('filter').value = '';
   $('login').reset();
   $('message').textContent = message;
@@ -155,18 +157,16 @@ async function request() {
   }
 }
 
-$('login').addEventListener('submit', async event => {
-  event.preventDefault();
-  if (token || $('enter').disabled || !isCentral) return;
+async function login(grant, credentials) {
   const current = ++generation;
-  const body = JSON.stringify({ email: $('email').value.trim(), password: $('password').value });
   $('password').value = '';
-  $('enter').disabled = true;
+  $('google').disabled = $('enter').disabled = true;
   $('message').textContent = 'Verificando acceso…';
   try {
-    const res = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {
-      method: 'POST', body, headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-      cache: 'no-store', signal: AbortSignal.timeout(10000),
+    const res = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=' + grant, {
+      method: 'POST', body: JSON.stringify(credentials),
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+      cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) throw Error();
     const data = await res.json();
@@ -179,7 +179,27 @@ $('login').addEventListener('submit', async event => {
     $('day').value = today = dateFormat.format(new Date());
     await request();
   } catch {
-    if (current === generation) signOut('No se pudo iniciar sesión. Verificá tu cuenta y la conexión.');
+    if (current === generation) {
+      signOut('No se pudo iniciar sesión. Verificá tu cuenta y la conexión.');
+      $('alternative').open = grant === 'password';
+    }
+  }
+}
+
+$('login').addEventListener('submit', event => {
+  event.preventDefault();
+  if (token || $('enter').disabled || !isCentral) return;
+  login('password', { email: $('email').value.trim(), password: $('password').value });
+});
+$('google').addEventListener('click', async () => {
+  if (!isCentral || token || $('google').disabled) return;
+  $('google').disabled = $('enter').disabled = true;
+  $('password').value = '';
+  $('message').textContent = 'Abriendo Google…';
+  try {
+    location.assign(await startGoogle(SUPABASE_URL, sessionStorage));
+  } catch {
+    signOut('No pudimos abrir Google. Permití el almacenamiento de esta pestaña o usá correo y contraseña.');
   }
 });
 $('logout').addEventListener('click', () => {
@@ -208,7 +228,19 @@ if (isCentral) {
   window.addEventListener('pagehide', () => signOut());
   document.addEventListener('visibilitychange', refresh);
   setInterval(refresh, 30000);
-  $('enter').disabled = false;
+  const url = new URL(location.href);
+  if (url.search || url.hash) history.replaceState(null, '', url.pathname);
+  if (url.searchParams.has('code') || url.searchParams.has('error') || url.searchParams.has('error_code') || url.hash) {
+    try {
+      const credentials = takeGoogleCode(url, sessionStorage);
+      if (credentials) login('pkce', credentials);
+      else signOut('No se completó el ingreso. Volvé a elegir tu cuenta de Google.');
+    } catch {
+      signOut('Volvé a iniciar sesión con Google en esta pestaña.');
+    }
+  } else {
+    $('google').disabled = $('enter').disabled = false;
+  }
 } else {
   $('access').hidden = true;
   $('message').textContent = 'Vista previa sin conexión al historial del local.';

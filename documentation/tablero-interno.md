@@ -64,11 +64,18 @@ Exportador local opcional en `scripts/export-web-metrics.py`; produce informe pr
 
 ## Historial web
 
-Piloto #161 de la iniciativa #29. **En prueba local, pendiente de aprobación y activación.** La descripción del mostrador de noviembre es histórica. El piloto registra carritos en una tabla privada de la Central. La atención y la confirmación siguen por WhatsApp.
+Piloto #161 de la iniciativa #29. **Activo en producción desde el 17/12/2026**. El piloto registra carritos en una tabla privada de la Central. La atención y la confirmación siguen por WhatsApp. El Issue #161 identifica la prueba técnica que debe excluirse al analizar demanda.
 
 1. El cliente revisa el carrito validado. El celular con código de área es opcional. Solo **Enviar por WhatsApp** dispara la copia y abre el mensaje habitual con la referencia `WEB-XXXX-XXXX`. El ingreso no depende de una sesión abierta del personal. Una caída de la captura no bloquea el enlace.
 2. Para consultar, abrir **Historial → Ver historial de carritos web** o el acceso directo **Historial web**. Se abre otra pestaña. Elegir el día de Argentina y buscar por referencia. La vista de hoy se actualiza cada 30 segundos mientras esté visible.
 3. El operador ve la hora, el detalle y el total del carrito. Solo administración ve las coincidencias por celular, puede buscar por los últimos dígitos y desplegar el número y los domicilios. Los botones de revisión se retiraron a pedido de Matías el 17/12/2026. No hay trabajo pendiente para el equipo por un clic web.
+
+### Ingreso del equipo (#163)
+
+- En [Historial web](https://la-colorada-precios-local.vercel.app/pedidos-web.html), elegir **Continuar con Google** y volver en la misma pestaña. Si el navegador de una app impide elegir cuenta, abrir el enlace en Chrome o Safari. Las cuentas existentes conservan **Usar correo y contraseña**.
+- La URL de retorno en Supabase Auth es exactamente la de ese enlace, sin comodines. El verificador PKCE queda temporalmente en esa pestaña y se consume en el regreso. La sesión del historial se mantiene en memoria. Usar **Cerrar sesión** al terminar en un dispositivo compartido.
+- La función consulta la identidad confirmada en Auth antes de cada lectura. Para la lista privada de administración del historial exige una identidad Google verificada con el mismo correo de la cuenta. La tabla `lc_historial_google_admins` solo da lectura completa de esta vista. Para retirarla, desactivar la entrada y verificar si la persona ya tenía además una membresía operativa vigente. La lista se gestiona fuera del repositorio.
+- Se conservan los roles de miembros activos por identificador. Iniciar sesión con Google no habilita por sí solo el historial ni modifica permisos del conector, CRM o cocina. Publicar en orden la migración `lc_historial_google`, la función y la Central. Ver #163 para el estado de validación.
 
 ### Cómo se compara
 
@@ -79,8 +86,8 @@ Piloto #161 de la iniciativa #29. **En prueba local, pendiente de aprobación y 
 
 ### Activación y reversión
 
-- Antes de publicar, acordar con Matías los accesos y el período de conservación. Comprobar las migraciones privadas de miembros (#123) y CRM (#125). El piloto no modifica sus tablas ni sus permisos.
-- Tras aprobación, aplicar solo la migración `lc_pedidos_web_piloto` y desplegar la función `la-colorada-pedidos-web` con las dependencias de `src/catalog.ts` y `src/cart-items.ts`. La migración de esta rama todavía no se aplicó en el entorno compartido. No cambiar la configuración global de Auth.
-- El POST anónimo valida el catálogo y no consulta clientes ni devuelve coincidencias. La tabla tiene RLS y acceso exclusivo del servidor. GET exige usuario verificado y membresía activa en `la_colorada_mcp_members`. Solo el rol administrador puede leer datos de contacto y antecedentes. No se concede acceso por registrar un carrito. El ingreso admite hasta 120 altas por minuto. Si el día supera 500 carritos o llega truncado, no se presentan totales parciales.
+- El plazo de conservación está pendiente de definición. Se requieren las migraciones privadas de miembros (#123) y CRM (#125). El piloto no modifica sus tablas ni sus permisos.
+- La migración `lc_pedidos_web_piloto` ya se aplicó en el proyecto compartido. Ver #162 antes de sincronizar versiones. Desplegar `la-colorada-pedidos-web` con las dependencias de `src/catalog.ts` y `src/cart-items.ts`.
+- El POST anónimo valida el catálogo y no consulta clientes ni devuelve coincidencias. La tabla tiene RLS y acceso exclusivo del servidor. GET exige usuario verificado y permiso del equipo. Solo el rol administrador puede leer datos de contacto y antecedentes. No se concede acceso por registrar un carrito. El ingreso admite hasta 120 altas por minuto. Si el día supera 500 carritos o llega truncado, no se presentan totales parciales.
 - Validar el rechazo anónimo y la separación de roles en la Central con la captura apagada. Después habilitar `VITE_PEDIDOS_WEB=true` en el build de producción de Cloudflare Pages. Solo actúa en el dominio oficial y www. Usar una prueba acordada y distinguirla del tráfico comercial. Las previews no escriben datos reales.
 - Para desactivar, quitar la variable o ponerla en `false` y reconstruir la web. Si es necesario frenar también pestañas antiguas, cerrar el ingreso del lado servidor.
