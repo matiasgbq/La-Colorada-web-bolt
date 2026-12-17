@@ -56,9 +56,11 @@ No se verificaron métricas de GA4, indexación efectiva de Google ni la ficha d
 - Refinamiento posterior: regla única **50 % de cada variedad**, sin regla alternativa del precio más alto y sin incluir fainá. Se conserva el precio de cada renglón al agregarlo; sin histórico de pedidos ni sincronización con cocina.
 - Los Issues #8, #24, #29 y #120 expresan posibles próximos desarrollos; no equivalen a funcionalidades publicadas.
 
-## Métricas web V2 — 08/12/2026 (PR de preview, #147)
+## Métricas web · #147 · 17/12/2026
 
-Nueva entrada `Métricas web` en la central: KPIs, comparación 7/28 días, campañas /v1 y /o, directo/otros/sin atribución, embudo de sesiones, tendencia diaria, mapa esquemático de ciudades con coordenadas aproximadas, SEO, dispositivos, páginas, promos, Business Profile y pedidos confirmados. Importa informes privados JSON v1 GSC o v2 multif fuente únicamente en memoria de la pestaña; no se publican datos comerciales ni se consulta la API de pedidos. Mapa con umbral de 5 sesiones por ciudad, sin direcciones; coordenadas ausentes permanecen sin dibujar. Plantilla vacía, no datos simulados. `—` significa no disponible. Pendiente conexión de lectura privada y sincronización oficial GA4/GSC/GBP/central, validación en navegador y aprobación de merge. Ejecutar `node tools/precios-local/metrics-model.test.js` para reglas de datos.
+Abrir [Métricas web](https://la-colorada-precios-local.vercel.app/metricas.html) desde la Central. **Entrar y actualizar con Google** lee automáticamente Analytics y Search Console con la cuenta elegida por el administrador. **Ver solo carritos con Google** omite esas consultas. El panel muestra la fecha de consulta y el estado de cada fuente. Los períodos de 7 y 28 días y sus comparaciones se calculan con tres días de margen. El resumen de carritos también muestra hoy, con el día en curso identificado. La importación privada JSON v1 o v2 sigue disponible como alternativa en memoria.
+
+La opción automática requiere la URL exacta de retorno de Métricas, la migración `lc_metricas_carritos_web` y la función del historial actualizada. El endpoint entrega solo agregados a quienes tienen administración del historial. Las vistas previas permiten probar navegación e importación sin conexión a datos privados. El mapa mantiene el mínimo de 5 sesiones por ciudad. No se atribuyen ventas ni nuevos clientes desde los clics. [Fuentes y permisos](analytics.md) · Verificación y limitaciones de producción en #147.
 
 Exportador local opcional en `scripts/export-web-metrics.py`; produce informe privado desde APIs oficiales GA4/GSC, requiere OAuth de lectura y verificación real. No publica el archivo ni credenciales. Pruebas del modelo incluidas en `npm run verify`.
 

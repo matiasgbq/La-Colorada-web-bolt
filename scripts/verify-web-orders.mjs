@@ -94,6 +94,11 @@ try {
       assert.deepEqual(JSON.parse(init.body), { p_dia: '2026-12-17' });
       return Response.json([prior], { headers: { 'Content-Range': '0-0/1' } });
     }
+    if (url.endsWith('/rpc/lc_metricas_carritos_web')) {
+      assert.equal(grantedRole,'administrador');
+      assert.equal(init.body, '{}');
+      return Response.json([{ dia:'2026-12-17', carritos:1, celular:'filtrar' }]);
+    }
     assert.ok(url.includes('/lc_pedidos_web?select=id,creado_en,items,total&'));
     assert.equal(grantedRole, 'operador');
     assert.match(url, /dia=eq.2026-12-17&order=creado_en.desc/);
@@ -109,6 +114,10 @@ try {
   }
   const post = data => request(web, 'POST', data);
   const read = () => request(central, 'GET', undefined, true);
+  const summary = (signed = true) => handle(new Request('https://api.invalid/?vista=metricas', {
+    headers: { Origin: central, ...(signed ? { Authorization: 'Bearer test-user' } : {}) },
+  }));
+  assert.equal((await summary(false)).status, 401);
   const patch = data => request(central, 'PATCH', data, true);
   const review = { id, estado: 'recibido' };
   assert.equal((await request(web, 'GET')).status, 405);
@@ -145,6 +154,7 @@ try {
   role = null;
   assert.equal((await read()).status, 403);
   role = 'operador';
+  assert.equal((await summary()).status, 403);
   assert.deepEqual(await (await read()).json(), { admin: false, orders: [{ id }] });
   assert.ok(!calls.some(url => url.includes('lc_historial_carritos_web')));
   truncated = true;
@@ -168,6 +178,7 @@ try {
     assert.equal((await read()).status, 403);
   }
   account = { email: email.toUpperCase(), identities: [google] };
+  assert.deepEqual(await (await summary()).json(),{ days: [{ dia:'2026-12-17', carritos:1 }] });
   assert.deepEqual(await (await read()).json(), { admin: true, orders: [prior] });
   assert.equal((await patch(review)).status, 405);
   assert.ok(!calls.some(url => url.includes('la_colorada_pedidos') || url.includes('la_colorada_pedido_')));

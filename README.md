@@ -38,9 +38,9 @@ Desde el 18/11/2026, el personal del local usa [Precios y pedido de mostrador](h
 
 Al elegir **Enviar por WhatsApp**, el carrito se registra en el historial privado de la Central, separado de pedidos, ventas y cocina. El celular es opcional. Administración puede ver coincidencias por número y comparar la dirección con pedidos anteriores vinculados. WhatsApp sigue siendo el canal de recepción y confirmación. La captura queda apagada por defecto. Ver [operación y activación del piloto](documentation/tablero-interno.md#historial-web).
 
-### Métricas web (preview V2, #147)
+### Métricas web (#147)
 
-El módulo `/metricas.html` en la herramienta interna incorpora visualización de tráfico, campañas, SEO, geografía agregada y resultados comerciales mediante informes privados cargados en memoria; sin conexión automática ni datos comerciales publicados. Ver [documentación](documentation/tablero-interno.md).
+En [Métricas web](https://la-colorada-precios-local.vercel.app/metricas.html), **Entrar y actualizar con Google** consulta GA4, Search Console y carritos al iniciar sesión. **Ver solo carritos con Google** omite los permisos de informes. El panel mantiene la importación local como alternativa. Ver [operación del tablero](documentation/tablero-interno.md) y [fuentes y permisos](documentation/analytics.md).
 
 ### Visión de evolución del panel interno
 

@@ -1,14 +1,18 @@
 import {parseReport,days,previous,value,rate,CAMPAIGNS,geoVisible,coordinates,LOCAL_BOUNDS,inBounds,boundsFor,project} from "./metrics-model.js";
+import {metricsUrl, startGoogle, takeGoogleCode} from "./history-google.js";
+import {cartTotals, loadGoogle, validDays, windows} from "./metrics-direct.js";
 const $=id=>document.getElementById(id);
 const nf=new Intl.NumberFormat("es-AR",{maximumFractionDigits:2}),pf=new Intl.NumberFormat("es-AR",{style:"percent",maximumFractionDigits:1}),money=new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0});
 const fmt=(v,kind="count")=>v==null?"—":kind==="pct"?pf.format(v):kind==="money"?money.format(v):nf.format(v);
 let periods=[],revision=0;
+const published = location.origin + location.pathname === metricsUrl;
+let session = null, cartDays = [], expire, controller;
 const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x;};
 const svg=(tag,attrs={})=>{const x=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))x.setAttribute(k,String(v));return x;};
 const svgText=(root,x,y,text,attrs={})=>{const t=svg("text",{x,y,...attrs});t.textContent=text;root.append(t);};
-function empty(target,text="Sin datos importados"){target.replaceChildren(el("p",text,"empty-metrics"));}
+function empty(target,text="Sin datos disponibles"){target.replaceChildren(el("p",text,"empty-metrics"));}
 function cards(id,defs){const box=$(id);box.replaceChildren(...defs.map(([label,v,note,kind,prior])=>{const a=el("article");a.append(el("h3",label),el("output",fmt(v,kind)),el("small",note));if(v!=null&&prior!=null)a.append(el("div","Anterior: "+fmt(prior,kind),"metric-delta"));return a;}));}
-function table(id,rows,cols){const body=$(id).querySelector("tbody");body.replaceChildren();if(!rows.length){const tr=el("tr"),td=el("td","Sin datos importados");td.colSpan=cols;tr.append(td);body.append(tr);return;}for(const row of rows){const tr=el("tr");row.forEach((v,i)=>tr.append(el(i===0?"th":"td",v)));tr.firstChild.scope="row";body.append(tr);}}
+function table(id,rows,cols){const body=$(id).querySelector("tbody");body.replaceChildren();if(!rows.length){const tr=el("tr"),td=el("td","Sin datos disponibles");td.colSpan=cols;tr.append(td);body.append(tr);return;}for(const row of rows){const tr=el("tr");row.forEach((v,i)=>tr.append(el(i===0?"th":"td",v)));tr.firstChild.scope="row";body.append(tr);}}
 function bars(id,rows,key){const node=$(id);if(!rows?.length){empty(node);return;}const ordered=rows.slice().sort((a,b)=>(value(b.metrics,key)??-1)-(value(a.metrics,key)??-1)).slice(0,15),max=Math.max(1,...ordered.map(r=>value(r.metrics,key)??0));node.replaceChildren();for(const r of ordered){const v=value(r.metrics,key),row=el("div",null,"meter-row");row.append(el("span",r.label),el("strong",fmt(v)));const track=el("div",null,"meter-track"),fill=el("div",null,"meter-fill");fill.style.width=(v==null?0:v/max*100)+"%";track.append(fill);row.append(track);node.append(row);}}
 function renderGeo(p){
  const points=geoVisible(p),mapped=points.filter(coordinates),local=$("map-region").value==="local",bounds=local?LOCAL_BOUNDS:boundsFor(mapped),shown=mapped.filter(x=>inBounds(x,bounds)),w=720,h=370,chart=svg("svg",{viewBox:"0 0 720 370","aria-hidden":"true"});
@@ -29,8 +33,18 @@ function renderTrend(p){
 }
 function render(){
  const p=periods[Number($("period").value)],prev=p&&previous(periods,p),g=p?.ga4,s=p?.gsc,old=prev?.ga4,oldSeo=prev?.gsc;
- $("metrics-period").textContent=p?p.from+" a "+p.to+" · "+days(p)+" días · informe importado, no en vivo":"";
- cards("kpis",[["Usuarios",value(g,"users"),"Personas según GA4",null,value(old,"users")],["Sesiones",value(g,"sessions"),"Visitas",null,value(old,"sessions")],["Páginas vistas",value(g,"pageViews"),"Vistas, no personas"],["Contacto WhatsApp",rate(value(g,"contactSessions"),value(g,"sessions")),"Sesiones con clic / sesiones","pct",rate(value(old,"contactSessions"),value(old,"sessions"))],["Clics WhatsApp",value(g,"whatsappClicks"),"Eventos, no ventas"],["Accesos /v1",value(g,"flyerVisits"),"Evento flyer_visit"],["Promos agregadas",value(g,"promoAdds"),"Evento promo_add"],["Interacción",rate(value(g,"engagedSessions"),value(g,"sessions")),"Sesiones con interacción","pct"]]);
+ $("metrics-period").textContent=p?p.from+" a "+p.to+" · "+days(p)+" días · "+(session?"cierre con 3 días de margen":"informe importado"):"";
+ $("cart-info").hidden=!cartDays.length;
+ if(cartDays.length){
+   const today=cartDays[0];
+   cards("cart-cards",[
+     ["Hoy",today.carritos,today.dia+" · en curso"],
+     ["Período elegido",p&&cartTotals(cartDays,p.from,p.to),"Días completos"],
+     ["Período anterior",prev&&cartTotals(cartDays,prev.from,prev.to),"Misma duración"],
+   ]);
+   $("cart-note").textContent="Hora argentina. Captura desde el 17/12/2026, primer día parcial. Se excluye la prueba técnica. Solo se comparan períodos con cobertura completa. Un clic no confirma que llegó el mensaje ni que hubo una venta.";
+ }else $("cart-cards").replaceChildren();
+ cards("kpis",[["Usuarios",value(g,"users"),"Personas según GA4",null,value(old,"users")],["Sesiones",value(g,"sessions"),"Visitas",null,value(old,"sessions")],["Páginas vistas",value(g,"pageViews"),"Vistas, no personas"],["Contacto WhatsApp",rate(value(g,"contactSessions"),value(g,"sessions")),"Sesiones con clic / sesiones","pct",rate(value(old,"contactSessions"),value(old,"sessions"))],["Sesiones con WhatsApp",value(g,"contactSessions"),"Al menos un clic",null,value(old,"contactSessions")],["Clics WhatsApp",value(g,"whatsappClicks"),"Eventos, no ventas"],["Teléfono",value(g,"phoneClicks"),"Clics para llamar"],["Cómo llegar",value(g,"directionsClicks"),"Clics en indicaciones"],["Desde el blog",value(g,"blogClicks"),"Clics al menú o contacto"],["Accesos /v1",value(g,"flyerVisits"),"Evento flyer_visit"],["Promos agregadas",value(g,"promoAdds"),"Evento promo_add"],["Interacción",rate(value(g,"engagedSessions"),value(g,"sessions")),"Sesiones con interacción","pct"]]);
  $("comparison").textContent=prev?"Período comparable: "+prev.from+" a "+prev.to+". Ver cifras anteriores en las tarjetas.":"Sin período anterior equivalente.";
  table("campaigns",Object.entries(CAMPAIGNS).map(([id,label])=>{const m=p?.campaigns?.find(x=>x.id===id)?.metrics;return [label,...["sessions","flyerVisits","promoAdds","whatsappClicks","orders","revenue"].map(k=>fmt(value(m,k),k==="revenue"?"money":"count"))];}),7);
  bars("funnel",[{label:"Sesiones totales",metrics:{n:value(g,"sessions")}},{label:"Sesiones con interacción",metrics:{n:value(g,"engagedSessions")}},{label:"Sesiones con clic a WhatsApp",metrics:{n:value(g,"contactSessions")}}],"n");
@@ -41,6 +55,124 @@ function render(){
  renderGeo(p);renderTrend(p);
 }
 function clear(){periods=[];$("period").replaceChildren(new Option("Sin informe",""));$("period").disabled=true;$("clear-report").disabled=true;render();}
-$("snapshot").addEventListener("change",async()=>{const mine=++revision;clear();const file=$("snapshot").files?.[0];if(!file)return;try{if(file.size>2000000)throw Error("Archivo demasiado grande");const data=parseReport(JSON.parse(await file.text()));if(mine!==revision)return;periods=data;$("period").replaceChildren(...periods.map((p,i)=>new Option(days(p)+" días · "+p.from+" a "+p.to,String(i))));$("period").disabled=false;$("clear-report").disabled=false;$("metrics-status").textContent="Informe cargado en esta pestaña. Verificar procedencia con la fuente original.";render();}catch{if(mine===revision){clear();$("metrics-status").textContent="No se pudo importar: formato, propiedad o métricas inválidos.";}}});
+$("snapshot").addEventListener("change",async()=>{if(session||$("snapshot").disabled)return;const mine=++revision;clear();const file=$("snapshot").files?.[0];if(!file)return;try{if(file.size>2000000)throw Error("Archivo demasiado grande");const data=parseReport(JSON.parse(await file.text()));if(mine!==revision)return;showPeriods(data);$("clear-report").disabled=false;$("metrics-status").textContent="Informe cargado en esta pestaña. Verificar procedencia con la fuente original.";render();}catch{if(mine===revision){clear();$("metrics-status").textContent="No se pudo importar: formato, propiedad o métricas inválidos.";}}});
 $("clear-report").addEventListener("click",()=>{revision++;$("snapshot").value="";clear();$("metrics-status").textContent="Informe eliminado de la pantalla."});
 $("period").addEventListener("change",render);$("map-region").addEventListener("change",render);$("trend-metric").addEventListener("change",render);render();
+
+function busy(on) {
+  $("open-google").disabled = $("only-carts").disabled = $("snapshot").disabled = on;
+}
+function endSession(message) {
+  revision++;
+  controller?.abort();
+  clearTimeout(expire);
+  session = null;
+  cartDays = [];
+  $("snapshot").value = "";
+  $("manual").hidden = false;
+  $("exit").hidden = true;
+  $("connect").hidden = !published;
+  busy(false);
+  clear();
+  $("metrics-status").textContent = message;
+}
+function showPeriods(reports) {
+  periods = reports;
+  $("period").replaceChildren(...reports.map((p,i) => new Option(days(p)+" días · "+p.from+" a "+p.to,String(i))));
+  $("period").disabled = false;
+  render();
+}
+const choose = "Entrá con tu cuenta del equipo para actualizar los datos.";
+async function connect(view) {
+  if (!published || session || $("open-google").disabled) return;
+  busy(true);
+  revision++;
+  clear();
+  $("snapshot").value = "";
+  $("metrics-status").textContent = "Abriendo Google…";
+  try { location.assign(await startGoogle(SUPABASE_URL, sessionStorage, view)); }
+  catch { endSession("No se pudo abrir Google. Probá desde Chrome o Safari."); }
+}
+
+async function update({credentials, googleReports}) {
+  const mine = ++revision;
+  busy(true);
+  $("metrics-status").textContent = "Comprobando acceso a la Central…";
+  controller = new AbortController();
+  const signal = controller.signal;
+  const opts = {cache:"no-store", credentials:"omit", redirect:"error"};
+  try {
+    const auth = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=pkce", {
+      ...opts, method:"POST", signal:AbortSignal.any([signal,AbortSignal.timeout(12000)]),
+      headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"}, body:JSON.stringify(credentials),
+    });
+    if (!auth.ok) throw Error();
+    const data = await auth.json();
+    if (mine !== revision) return;
+    if (!data.access_token || !Number.isFinite(data.expires_in) || data.expires_in<=0) throw Error();
+    session = data.access_token;
+    expire = setTimeout(() => endSession("Tu sesión venció. "+choose), data.expires_in * 1000);
+    const response = await fetch(SUPABASE_URL + "/functions/v1/la-colorada-pedidos-web?vista=metricas", {
+      ...opts, signal:AbortSignal.any([signal,AbortSignal.timeout(15000)]),
+      headers:{Authorization:"Bearer "+session},
+    });
+    if (mine !== revision) return;
+    if (response.status===403) return endSession("Esta cuenta no tiene acceso a las métricas de la Central.");
+    if (!response.ok) throw Error();
+    const stats = await response.json();
+    if (mine !== revision) return;
+    if (!validDays(stats.days)) throw Error();
+    cartDays = stats.days;
+    const today = cartDays[0].dia;
+    $("manual").hidden = $("connect").hidden = true;
+    $("exit").hidden = false;
+    showPeriods(windows(today));
+    const stamp = new Intl.DateTimeFormat("es-AR",{
+      timeZone:"America/Argentina/Buenos_Aires",dateStyle:"short",timeStyle:"short",
+    }).format(new Date());
+    const base = "Central · "+stamp+" (Argentina). ";
+    if (!googleReports) {
+      $("metrics-status").textContent = base+"Solo carritos. Analytics y Search Console sin consultar.";
+      return;
+    }
+    $("metrics-status").textContent = base+"Actualizando Analytics y Search Console…";
+    try {
+      const result = await loadGoogle(data.provider_token, today, signal);
+      if (mine !== revision) return;
+      const index = $("period").selectedIndex;
+      showPeriods(result.periods);
+      $("period").selectedIndex = index;
+      render();
+      $("metrics-status").textContent = base+"Analytics · "+result.ga+". Search Console · "+result.search+".";
+    } catch {
+      if (mine===revision) $("metrics-status").textContent = base+"No pudimos validar el informe de Google.";
+    }
+  } catch {
+    if (mine===revision) endSession("No pudimos verificar tu acceso o actualizar la Central. Volvé a ingresar.");
+  }
+}
+$("exit").addEventListener("click",()=>{
+  const active = session;
+  endSession(choose);
+  if (active) fetch(SUPABASE_URL+"/auth/v1/logout?scope=local",{
+    method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+active},redirect:"error",
+  }).catch(()=>{});
+});
+$("open-google").addEventListener("click",()=>connect("metrics"));
+$("only-carts").addEventListener("click",()=>connect("carts"));
+if (published) {
+  $("connect").hidden = false;
+  $("metrics-status").textContent = choose;
+  const url = new URL(location.href);
+  if (url.search || url.hash) history.replaceState(null, "", url.pathname);
+  if (url.searchParams.has("code") || url.searchParams.has("error") || url.searchParams.has("error_code") || url.hash) {
+    try {
+      const pending = takeGoogleCode(url, sessionStorage);
+      if (pending) update(pending);
+      else endSession("No se completó el ingreso. "+choose);
+    } catch { endSession("Volvé a entrar en esta misma pestaña."); }
+  }
+} else {
+  $("metrics-status").textContent = "Vista previa sin consultas a datos reales. Podés importar un informe de prueba.";
+}
+window.addEventListener("pagehide",()=>endSession(published?choose:"Vista previa sin conexión."));
