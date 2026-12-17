@@ -11,7 +11,10 @@ export function uuid(value: unknown): value is string {
 }
 
 export function parseCart(body: unknown) {
-  if (!record(body) || Object.keys(body).length !== 2 || !uuid(body.id) ||
+  if (!record(body) || !uuid(body.id) ||
+      Object.keys(body).some(key => !['id', 'items', 'celular', 'direccion'].includes(key)) ||
+      (body.celular !== undefined && (typeof body.celular !== 'string' || !/^\+?\d{10,16}$/.test(body.celular))) ||
+      (body.direccion !== undefined && (!body.celular || typeof body.direccion !== 'string' || body.direccion.length > 180)) ||
       !Array.isArray(body.items) || !body.items.length || body.items.length > 100) return null;
 
   const items = [];
@@ -26,7 +29,12 @@ export function parseCart(body: unknown) {
           !/^EMP\d{3}$/.test(k) || typeof v !== 'number' || !Number.isSafeInteger(v) || v < 1)))) return null;
     items.push({ code, qty, price, addon, choices: choices as Record<string, number> | undefined });
   }
-  return { id: body.id, items };
+  return {
+    id: body.id, items,
+    celular: body.celular ?? null,
+    direccion: typeof body.direccion === 'string'
+      ? body.direccion.replace(/[\p{Cc}\p{Cf}]/gu, ' ').trim() || null : null,
+  };
 }
 
 // Only catalog-derived descriptions and amounts may reach storage.
@@ -50,5 +58,8 @@ export function quoteCart(cart: NonNullable<ReturnType<typeof parseCart>>, catal
     total += prepared.price * qty;
   }
   if (!Number.isSafeInteger(total) || total > 2147483647) return null;
-  return { p_id: cart.id, p_items: items, p_total: total };
+  return {
+    p_id: cart.id, p_items: items, p_total: total,
+    p_celular: cart.celular, p_direccion: cart.direccion,
+  };
 }

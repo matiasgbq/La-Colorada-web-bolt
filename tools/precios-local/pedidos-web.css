@@ -1,5 +1,5 @@
 main { max-width: 68rem; padding-block: 2rem; }
-.bar, .card-top, .actions { display: flex; align-items: center; justify-content: space-between; gap: .65rem; flex-wrap: wrap; }
+.bar, .card-top { display: flex; align-items: center; justify-content: space-between; gap: .65rem; flex-wrap: wrap; }
 .bar a { color: #742323; font-weight: 650; text-underline-offset: .22em; }
 header .brand { margin: 1rem 0 .25rem; font-size: .8rem; }
 .brand span { color: #756154; }
@@ -16,7 +16,7 @@ button:hover:not(:disabled) { filter: brightness(.92); }
 :focus-visible { outline: 3px solid #255782; outline-offset: 3px; }
 .secondary { background: #f7eee7; color: #742323; }
 #message { font-weight: 600; color: #862626; }
-#message.success { color: #165736; }
+[hidden] { display: none !important; }
 #definition { color: #68544b; font-size: .88rem; margin: .65rem 0 1.5rem; line-height: 1.4; }
 .filters { align-items: end; gap: 1rem; }
 .filters label { flex: 1 1 11rem; min-width: 0; }
@@ -34,12 +34,14 @@ h2:not(#access-title) { background: transparent; color: #382621; padding: 0; }
 time { color: #68544b; font-size: .92rem; }
 .card-top strong { margin-left: auto; font-size: 1.18rem; }
 .tag { padding: .3rem .6rem; font-size: .82rem; font-weight: 700; border-radius: 1rem; }
-.pendiente { background: #fff0ce; color: #77420a; }
-.whatsapp_recibido { background: #e0f3e5; color: #12482b; }
-.sin_mensaje { background: #eae8e7; color: #504c49; }
+.tag { background: #f3ede7; color: #664c45; }
+.delivered, .same { background: #e0f3e5; color: #12482b; }
+.shared, .different { background: #fff0ce; color: #77420a; }
 ul { padding-left: 1.25rem; line-height: 1.65; }
-.actions { justify-content: flex-end; border-top: 1px solid #efe4de; padding-top: .8rem; }
-.actions button:first-child:not(.secondary) { background: #176244; }
+details { border-top: 1px solid #efe4de; padding-top: .5rem; }
+summary { line-height: 2.4; font-weight: 650; cursor: pointer; color: #69433a; }
+summary .tag { margin-left: .65rem; display: inline-block; line-height: 1.35; }
+details p { overflow-wrap: anywhere; margin: .45rem 0; line-height: 1.5; }
 @media (max-width: 650px) {
   main { padding-block: 1rem; }
   #summary { grid-template-columns: repeat(2, 1fr); gap: .5rem; margin-top: .85rem; }
@@ -49,8 +51,9 @@ ul { padding-left: 1.25rem; line-height: 1.65; }
   .filters label { grid-column: auto; }
   .filters input, .filters select { width: 100%; min-width: 0; padding-inline: .4rem; }
   #definition { font-size: .82rem; margin-bottom: .95rem; }
-  .filters button, .actions button { flex: 1 1 auto; }
+  .filters button { flex: 1 1 auto; }
   .card-top { gap: .55rem; }
+  summary .tag { display: block; margin: .1rem 0; width: fit-content; }
   .card-top h3 { flex: 1 0 60%; }
 }
 @media (max-width: 365px) {

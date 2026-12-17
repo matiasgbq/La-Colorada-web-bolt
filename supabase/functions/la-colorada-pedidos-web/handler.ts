@@ -1,11 +1,10 @@
 import { readOrderCatalog } from '../../../src/catalog.ts';
-import { parseCart, quoteCart, record, uuid } from './cart.ts';
+import { parseCart, quoteCart, uuid } from './cart.ts';
 
 const web = ['https://lacoloradacocina.com.ar', 'https://www.lacoloradacocina.com.ar'];
 const central = 'https://la-colorada-precios-local.vercel.app';
 const catalogUrl = web[0] + '/catalogo.json';
-const states = ['pendiente', 'whatsapp_recibido', 'sin_mensaje'];
-const fields = 'id,creado_en,estado,revision,items,total';
+const fields = 'id,creado_en,items,total';
 const maxBytes = 16384;
 
 async function limitedJson(request: Request) {
@@ -45,7 +44,7 @@ export function createHandler({ url, service, anon }: Settings, send = fetch) {
     const result = (status: number, data?: unknown) => data === undefined
       ? new Response(null, { status, headers }) : Response.json(data, { status, headers });
     if (!isWeb && origin !== central) return result(403);
-    const methods = isWeb ? ['POST'] : ['GET', 'PATCH'];
+    const methods = isWeb ? ['POST'] : ['GET'];
     headers.set('Access-Control-Allow-Origin', origin);
     headers.set('Access-Control-Allow-Methods', methods.join(', '));
     headers.set('Access-Control-Allow-Headers', 'authorization, content-type');
@@ -54,7 +53,7 @@ export function createHandler({ url, service, anon }: Settings, send = fetch) {
     if (!url || !service || !anon) return result(503);
 
     try {
-      // Untrusted anonymous submissions can only create a pending, isolated copy.
+      // Untrusted anonymous submissions can only create an isolated history entry.
       if (isWeb) {
         const cart = parseCart(await limitedJson(request));
         if (!cart) return result(400);
@@ -68,7 +67,7 @@ export function createHandler({ url, service, anon }: Settings, send = fetch) {
         return result(saved.ok ? 204 : 503);
       }
 
-      // Origin is not authorization. Recheck identity and membership for every read or edit.
+      // Origin is not authorization. Recheck identity and membership for every read.
       const authorization = request.headers.get('Authorization');
       if (!authorization?.match(/^Bearer \S+$/i)) return result(401);
       const identity = await call('/auth/v1/user', { headers: { apikey: anon, Authorization: authorization } });
@@ -80,33 +79,24 @@ export function createHandler({ url, service, anon }: Settings, send = fetch) {
       const rows = await member.json();
       if (rows.length !== 1 || !['administrador', 'operador'].includes(rows[0].rol)) return result(403);
 
-      const inbox = '/rest/v1/lc_pedidos_web?select=' + fields;
-      if (request.method === 'GET') {
-        const day = new URL(request.url).searchParams.get('dia');
-        if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return result(400);
-        const list = await call(inbox + '&dia=eq.' + day + '&order=creado_en.desc&limit=501', {
-          headers: { Prefer: 'count=exact' },
-        });
-        if (!list.ok) return result(503);
-        const orders = await list.json();
-        const count = list.headers.get('content-range')?.split('/')[1];
-        if (!Array.isArray(orders) || !count || Number(count) !== orders.length || orders.length > 500) return result(503);
-        return result(200, orders);
-      }
-      const update = await limitedJson(request);
-      if (!record(update) || !uuid(update.id) || typeof update.estado !== 'string' ||
-          !states.includes(update.estado) || typeof update.revision !== 'number' ||
-          !Number.isSafeInteger(update.revision) || update.revision < 0) return result(400);
-      // Compare-and-set: a stale second screen must not overwrite another operator.
-      const saved = await call(inbox + '&id=eq.' + update.id + '&revision=eq.' + update.revision, {
-        method: 'PATCH', headers: { Prefer: 'return=representation' },
-        body: JSON.stringify({ estado: update.estado, revision: update.revision + 1,
-          revisado_por: user.id, revisado_en: new Date().toISOString() }),
-      });
-      if (!saved.ok) return result(503);
-      const [updated] = await saved.json();
-      if (!updated) return result(409);
-      return result(200, updated);
+      const day = new URL(request.url).searchParams.get('dia');
+      if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return result(400);
+
+      // Only a verified administrator can see phone numbers, addresses or CRM matches.
+      // Never accept a phone lookup or a role from the caller.
+      const headers = { Prefer: 'count=exact' };
+      const admin = rows[0].rol === 'administrador';
+      const list = admin
+        ? await call('/rest/v1/rpc/lc_historial_carritos_web?limit=501', {
+          method: 'POST', headers, body: JSON.stringify({ p_dia: day }),
+        })
+        : await call('/rest/v1/lc_pedidos_web?select=' + fields + '&dia=eq.' + day +
+          '&order=creado_en.desc&limit=501', { headers });
+      if (!list.ok) return result(503);
+      const orders = await list.json();
+      const count = list.headers.get('content-range')?.split('/')[1];
+      if (!Array.isArray(orders) || !count || Number(count) !== orders.length || orders.length > 500) return result(503);
+      return result(200, { admin, orders });
     } catch {
       return result(503);
     }

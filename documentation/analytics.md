@@ -31,13 +31,13 @@ Probar instalación desde GA4/Tag Assistant, revisar una sola carga de gtag y un
 
 Guía oficial: https://support.google.com/analytics/answer/9322688?hl=es
 
-## Cotejo de carritos con WhatsApp · piloto #161
+## Historial web
 
-El clic final del carrito mantiene el único `whatsapp_click` con `contact_position=order_modal`. Al habilitar el piloto, en paralelo se intenta guardar una copia del carrito en [Pedidos de la página](tablero-interno.md#pedidos-de-la-página). GA4 nunca recibe la referencia, los renglones ni el resultado de la revisión.
+Piloto #161. Se conserva un solo `whatsapp_click` por clic final con `contact_position=order_modal`. El [historial de la Central](tablero-interno.md#historial-web) funciona en paralelo. GA4 queda fuera del cruce con clientes. No recibe referencias, productos, datos de contacto, domicilios ni coincidencias.
 
-- **Carritos únicos del día** cuenta referencias guardadas al continuar hacia WhatsApp. Un reintento con el mismo carrito abierto conserva la referencia. Una modificación del contenido o recarga de la página puede generar otra. Si la captura falla, el mensaje igual puede llegar.
-- **Porcentaje con WhatsApp recibido** divide las referencias marcadas como recibidas por el equipo por todos los carritos registrados el día del clic en Argentina. Queda provisional mientras haya pendientes. Sin registros se muestra una raya. Un error de consulta deja el indicador sin datos.
-- Los enlaces directos, las sesiones de GA4 y los mensajes sin referencia quedan fuera del cálculo. La revisión humana acredita recepción del mensaje. La aceptación del pedido, su preparación y el cobro se verifican por separado. El piloto no alimenta ventas ni cambia la tarea semanal.
+- **Carritos web** cuenta registros distintos del día en Argentina. Repetir el mismo carrito y los mismos datos sin cerrar la página conserva la referencia. Una edición o recarga puede generar otra. Los accesos directos a WhatsApp sin carrito quedan afuera. Si falla el registro, WhatsApp sigue abriendo.
+- **Con celular** cuenta carritos con un número argentino normalizable. **Con entregas previas** exige una sola ficha activa coincidente y al menos un pedido anterior vinculado que figure entregado. **Misma dirección de entrega** compara el texto del domicilio con el del último de esos pedidos. Cada indicador cuenta carritos, incluso si un mismo teléfono aparece varias veces.
+- Los clics no acreditan mensajes recibidos, ventas ni personas únicas. El historial es automático y no tiene marcas de recepción. Los antecedentes se recalculan al consultar, por lo que pueden cambiar al vincular pedidos. La tarea semanal sigue igual.
 
 ## Reporte de los lunes
 
