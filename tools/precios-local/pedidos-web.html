@@ -26,11 +26,16 @@
     </header>
     <section id="access" aria-labelledby="access-title">
       <h2 id="access-title">Acceso del equipo</h2>
-      <form id="login" method="post">
-        <label>Correo electrónico<input id="email" autocomplete="username" type="email" required></label>
-        <label>Contraseña<input id="password" autocomplete="current-password" type="password" required></label>
-        <button id="enter" disabled>Ver historial web</button>
-      </form>
+      <p>Elegí la cuenta que usás en La Colorada.</p>
+      <button id="google" type="button" disabled>Continuar con Google</button>
+      <details id="alternative">
+        <summary>Usar correo y contraseña</summary>
+        <form id="login" method="post">
+          <label>Correo electrónico<input id="email" autocomplete="username" type="email" required></label>
+          <label>Contraseña<input id="password" autocomplete="current-password" type="password" required></label>
+          <button id="enter" disabled>Ver historial web</button>
+        </form>
+      </details>
     </section>
     <p id="message" role="status"></p>
     <div id="inbox" hidden>

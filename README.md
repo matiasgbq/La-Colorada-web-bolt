@@ -34,6 +34,8 @@ Desde el 18/11/2026, el personal del local usa [Precios y pedido de mostrador](h
 
 ### Historial web (piloto #161, parte de #29)
 
+[Historial web del equipo](https://la-colorada-precios-local.vercel.app/pedidos-web.html) · Acceso por Google o correo y contraseña para cuentas habilitadas (#163). El permiso de administración del historial da lectura completa de los carritos y sus antecedentes.
+
 Al elegir **Enviar por WhatsApp**, el carrito se registra en el historial privado de la Central, separado de pedidos, ventas y cocina. El celular es opcional. Administración puede ver coincidencias por número y comparar la dirección con pedidos anteriores vinculados. WhatsApp sigue siendo el canal de recepción y confirmación. La captura queda apagada por defecto. Ver [operación y activación del piloto](documentation/tablero-interno.md#historial-web).
 
 ### Métricas web (preview V2, #147)

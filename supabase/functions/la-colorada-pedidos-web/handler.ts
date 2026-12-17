@@ -28,6 +28,15 @@ async function limitedJson(request: Request) {
 
 type Settings = { url: string; service: string; anon: string };
 
+// Use the verified provider identity returned by Auth, never editable user_metadata.
+function googleEmail(user: { email?: string; identities?: unknown }) {
+  if (typeof user.email !== 'string' || !Array.isArray(user.identities)) return null;
+  const email = user.email.toLowerCase();
+  return user.identities.some(i => i?.provider === 'google' && i.identity_data?.email_verified === true &&
+    typeof i.identity_data.email === 'string' && i.identity_data.email.toLowerCase() === email)
+    ? email : null;
+}
+
 export function createHandler({ url, service, anon }: Settings, send = fetch) {
   function call(path: string, init: RequestInit = {}) {
     return send(url + path, {
@@ -74,10 +83,12 @@ export function createHandler({ url, service, anon }: Settings, send = fetch) {
       if (!identity.ok) return result(identity.status >= 500 ? 503 : 401);
       const user = await identity.json();
       if (!uuid(user.id) || user.is_anonymous || !user.email_confirmed_at) return result(403);
-      const member = await call('/rest/v1/la_colorada_mcp_members?select=rol&activo=eq.true&user_id=eq.' + user.id);
+      const member = await call('/rest/v1/rpc/lc_rol_historial_web', {
+        method: 'POST', body: JSON.stringify({ p_usuario: user.id, p_google_email: googleEmail(user) }),
+      });
       if (!member.ok) return result(503);
-      const rows = await member.json();
-      if (rows.length !== 1 || !['administrador', 'operador'].includes(rows[0].rol)) return result(403);
+      const role = await member.json();
+      if (role !== 'administrador' && role !== 'operador') return result(403);
 
       const day = new URL(request.url).searchParams.get('dia');
       if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return result(400);
@@ -85,7 +96,7 @@ export function createHandler({ url, service, anon }: Settings, send = fetch) {
       // Only a verified administrator can see phone numbers, addresses or CRM matches.
       // Never accept a phone lookup or a role from the caller.
       const headers = { Prefer: 'count=exact' };
-      const admin = rows[0].rol === 'administrador';
+      const admin = role === 'administrador';
       const list = admin
         ? await call('/rest/v1/rpc/lc_historial_carritos_web?limit=501', {
           method: 'POST', headers, body: JSON.stringify({ p_dia: day }),
