@@ -90,7 +90,16 @@ export function createHandler({ url, service, anon }: Settings, send = fetch) {
       const role = await member.json();
       if (role !== 'administrador' && role !== 'operador') return result(403);
 
-      const day = new URL(request.url).searchParams.get('dia');
+      const query = new URL(request.url).searchParams;
+      if (query.get('vista') === 'metricas') {
+        if (role !== 'administrador') return result(403);
+        const stats = await call('/rest/v1/rpc/lc_metricas_carritos_web', { method: 'POST', body: '{}' });
+        if (!stats.ok) return result(503);
+        const days = await stats.json();
+        if (!Array.isArray(days) || !days.length || days.length > 59) return result(503);
+        return result(200, { days: days.map(({ dia, carritos }) => ({ dia, carritos })) });
+      }
+      const day = query.get('dia');
       if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return result(400);
 
       // Only a verified administrator can see phone numbers, addresses or CRM matches.
