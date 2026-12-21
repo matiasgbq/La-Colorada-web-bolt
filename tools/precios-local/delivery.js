@@ -1,0 +1,77 @@
+const root = document.querySelector('#order');
+const key = location.hash.slice(1);
+const money = new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:0});
+let busy = false;
+function add(parent,tag,text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+function show(order) {
+  root.replaceChildren();
+  if (!order) {
+    add(root,'h1','Enlace no disponible');
+    add(root,'p','El pedido se cerró o el enlace venció o fue reemplazado. Consultá al local.');
+    return;
+  }
+  if (order.estado === 'entregado') {
+    add(root,'h1','Pedido #' + order.id + ' entregado');
+    add(root,'p','La Central registró la entrega.');
+    return;
+  }
+  const ready = order.estado === 'listo';
+  const card = add(root,'section','');
+  add(card,'strong','#' + order.id + (ready ? ' · Listo para retirar' : ' · En camino'));
+  add(card,'h1',order.direccion);
+  add(card,'p',order.cliente);
+  add(card,'small',order.horario || 'Sin horario indicado');
+  if (order.notas) add(card,'p',order.notas);
+  const route = new URL(deliveryMapsLink(order.direccion));
+  route.searchParams.delete('origin'); // Maps uses the rider’s current location.
+  const maps = add(card,'a','Abrir en Google Maps ↗');
+  maps.href = route.href;
+  maps.target = '_blank';
+  maps.rel = 'noopener noreferrer';
+  const contact = order.telefono || order.cliente.match(/\+?\d[\d ().-]{8,}\d/)?.[0];
+  const digits = contact?.replace(/[^0-9]/g,'');
+  if (digits && digits.length >= 10 && digits.length <= 15) {
+    add(card,'a','Llamar · ' + contact).href = 'tel:' + (contact.startsWith('+')?'+':'') + digits;
+  }
+  const detail = add(root,'section','');
+  add(detail,'strong','Total · ' + money.format(order.total));
+  add(detail,'p',order.pago || 'Pago sin definir · consultar al local');
+  const list = add(detail,'ul','');
+  for (const item of order.items || []) {
+    add(list,'li',item.cantidad + ' × ' + item.descripcion + (item.notas ? ' · ' + item.notas : ''));
+  }
+  const footer = add(root,'footer','');
+  add(footer,'small',ready ? 'Al recibirlo, la Central lo verá como “Salió”.' : 'Confirmá cuando lo reciba el cliente.');
+  const button = add(footer,'button',ready ? 'Recibí el pedido' : 'Entregado');
+  button.onclick = () => {
+    if (ready || confirm('¿El cliente ya recibió el pedido #' + order.id + '?')) {
+      button.disabled = true;
+      refresh(ready ? 'salio' : 'entregado');
+    }
+  };
+}
+async function refresh(next = null) {
+  if (busy) return;
+  if (!/^[a-f0-9-]{72}$/.test(key)) return show(null);
+  busy = true;
+  try {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/lc_delivery', {
+      method:'POST',cache:'no-store',signal:AbortSignal.timeout(12000),
+      headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({p_key:key,p_next:next}),
+    });
+    if (!res.ok) throw Error();
+    show(await res.json());
+  } catch {
+    root.textContent = 'No pudimos comprobar el estado. Verificá la conexión.';
+    add(root,'button','Consultar de nuevo').onclick = () => refresh();
+  } finally { busy = false; }
+}
+window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
+window.addEventListener('hashchange', () => location.reload());
+refresh();

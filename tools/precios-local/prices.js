@@ -376,28 +376,7 @@ async function updateOrderState(id, estado, button) {
 
 
 
-const DELIVERY_ORIGIN = 'Blanco Encalada 2229, Beccar, San Isidro, Buenos Aires, Argentina';
 const deliveryGeoCache = new Map();
-const foldAddress = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-const isPickup = a => /^(retira|retiro|mostrador)(\b|$)/i.test(a);
-function deliveryDistrict(address) {
-  const a=foldAddress(address);
-  if (/capital federal|\bcaba\b|ciudad autonoma/.test(a)) return null;
-  if (/\bsan fernando\b|\bvirreyes\b|\bvictoria\b/.test(a)) return 'San Fernando';
-  if (/\btigre\b|\bdon torcuato\b|\bgeneral pacheco\b/.test(a)) return 'Tigre';
-  if (/\bvicente lopez\b|\bolivos\b|\bla lucila\b|\bmunro\b|\bflorida\b/.test(a)) return 'Vicente López';
-  return 'San Isidro';
-}
-function scopedAddress(raw) {
-  if (/buenos aires|argentina/i.test(raw)) return raw;
-  const district=deliveryDistrict(raw);
-  return raw+(district?', '+district+', Provincia de Buenos Aires, Argentina':', Argentina');
-}
-function deliveryMapsLink(address,placeId) {
-  const q=new URLSearchParams({api:'1',origin:DELIVERY_ORIGIN,destination:scopedAddress(address),travelmode:'driving'});
-  if(placeId) q.set('destination_place_id',placeId);
-  return 'https://www.google.com/maps/dir/?'+q;
-}
 const addressStatus=document.querySelector('#address-status');
 const addressSuggestions=document.querySelector('#address-suggestions');
 const addressSearch=document.querySelector('#address-search');
@@ -570,7 +549,16 @@ async function loadActiveOrders() {
         const deliveryTitle=element('strong','🛵 Repartidor');delivery.append(deliveryTitle);
         appendDeliveryRoute(delivery,orderData.direccion);
         const deliveryTime=element('span',orderData.horario_entrega?'Entrega: '+orderData.horario_entrega:'Sin horario de entrega');delivery.append(deliveryTime);
-        details.append(delivery);
+        const address = (orderData.direccion || '').trim();
+        if (['listo','salio'].includes(state) && address && !isPickup(address)) {
+          deliveryTitle.textContent = '🛵 Delivery';
+          const share = element('a', 'Preparar enlace para delivery');
+          share.href = '/pedidos-web.html#delivery-' + orderData.id;
+          share.target = '_blank';
+          share.rel = 'noopener';
+          delivery.append(share);
+          card.append(delivery);
+        } else details.append(delivery);
         const controls=element('div','');controls.className='order-state-controls';
         for(const [value,textLabel] of ORDER_STATES){const button=actionButton(textLabel,'Cambiar pedido a '+textLabel,()=>updateOrderState(orderData.id,value,button));if(value===orderData.estado){button.classList.add('current');button.setAttribute('aria-current','true')}controls.append(button)}
         const cancel=actionButton('Cancelar','Cancelar pedido',()=>updateOrderState(orderData.id,'cancelado',cancel));cancel.classList.add('cancel-order');controls.append(cancel);
