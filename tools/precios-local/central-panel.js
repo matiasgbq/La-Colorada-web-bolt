@@ -1,3 +1,4 @@
+import { mountDispatch } from './dispatch.js';
 import { historyUrl, metricsUrl, startGoogle, takeGoogleCode } from './history-google.js';
 import { mountLocalHistory } from './local-history.js';
 import { mountCartHistory } from './cart-history.js';
@@ -7,8 +8,9 @@ const $ = id => document.getElementById(id);
 const paths = { local: '/pedidos-web.html#local', web: '/pedidos-web.html', metrics: '/metricas.html' };
 const published = [historyUrl, metricsUrl].includes(location.origin + location.pathname);
 const start = new URL(location.href);
+const dispatchId = () => /^#delivery-([1-9][0-9]*)$/.exec(location.hash)?.[1];
 const route = () => location.pathname === paths.metrics ? 'metrics' :
-  location.hash === '#local' ? 'local' : 'web';
+  dispatchId() ? 'delivery' : location.hash === '#local' ? 'local' : 'web';
 let view = route(), mounted, auth, timer, pending, revision = 0;
 let range;
 
@@ -62,7 +64,7 @@ function signOut(message) {
 function render(message = '') {
   cleanup();
   const metrics = view === 'metrics';
-  $('page-title').textContent = metrics ? 'Métricas web' : 'Historial';
+  $('page-title').textContent = metrics ? 'Métricas web' : view === 'delivery' ? 'Delivery · #' + dispatchId() : 'Historial';
   document.title = $('page-title').textContent + ' | La Colorada';
   $('hist-nav').hidden = metrics;
   $('exit').hidden = !auth;
@@ -93,6 +95,12 @@ function render(message = '') {
     $('gate-note').textContent = metrics
       ? 'Solo para administración. Google pide acceso de lectura a Analytics y Search Console.'
       : 'Solo para el equipo. La confirmación del pedido sigue por WhatsApp.';
+    if (view === 'delivery') {
+      $('gate-title').textContent = 'Preparar el reparto';
+      $('gate-intro').textContent = 'Ingresá con tu cuenta del local para generar el enlace.';
+      $('gate-note').textContent = 'El repartidor no necesita una cuenta.';
+      $('enter').textContent = 'Entrar';
+    }
     return;
   }
   const onUnauthorized = status => {
@@ -102,7 +110,9 @@ function render(message = '') {
     }
     signOut(status === 403 ? 'Esta cuenta no tiene acceso al historial.' : 'La sesión venció. Volvé a ingresar.');
   };
-  if (metrics) {
+  if (view === 'delivery') {
+    mounted = mountDispatch(root, dispatchId(), auth.token);
+  } else if (metrics) {
     mounted = mountMetrics(root, {
       session: auth, onUnauthorized,
       onStatus: text => { $('sync-note').textContent = text; },
@@ -138,6 +148,8 @@ async function google(kind) {
   $('password').value = '';
   $('panel-message').textContent = 'Abriendo Google…';
   try {
+    if (view === 'delivery') sessionStorage.setItem('lc.dispatch', location.hash);
+    else sessionStorage.removeItem('lc.dispatch');
     const link = await startGoogle(SUPABASE_URL, sessionStorage, kind);
     if (revision === mine) location.assign(link);
   } catch {
@@ -175,7 +187,7 @@ async function login(grant, credentials, reports) {
 $('open-google').addEventListener('click', () => google(view === 'metrics' ? 'metrics' : 'history'));
 $('login').addEventListener('submit', event => {
   event.preventDefault();
-  if (view === 'web' && !$('enter').disabled) {
+  if (['web','delivery'].includes(view) && !$('enter').disabled) {
     login('password', { email:$('email').value.trim(), password:$('password').value }, false);
   }
 });
@@ -188,13 +200,19 @@ window.addEventListener('pagehide', () => {
 });
 window.addEventListener('pageshow', event => { if (event.persisted) render(); });
 
-if (published && (start.search || (start.hash && start.hash !== '#local'))) {
+if (published && (start.search || (start.hash && start.hash !== '#local' && !dispatchId()))) {
   // Consume the PKCE code exactly once and remove it before any requests for data.
   history.replaceState(null, '', start.pathname);
   view = route();
   let exchange;
   try { exchange = takeGoogleCode(start, sessionStorage); } catch { /* invalid return */ }
   if (exchange) {
+    const back = sessionStorage.getItem('lc.dispatch');
+    sessionStorage.removeItem('lc.dispatch');
+    if (view === 'web' && /^#delivery-[1-9][0-9]*$/.test(back)) {
+      history.replaceState(null, '', start.pathname + back);
+      view = route();
+    }
     $('hist-nav').hidden = view === 'metrics';
     login('pkce', exchange.credentials ?? exchange, exchange.googleReports === true);
   } else render('No se completó el ingreso. Volvé a entrar con tu cuenta.');
