@@ -66,10 +66,20 @@ Completar #77 al publicar con aprobación y verificar visitas, los tres contacto
 
 El panel de producción `/metricas.html` actualiza al entrar con Google. No hay tarea en segundo plano ni carga manual obligatoria. El retorno de Supabase Auth está limitado a la URL exacta de la Central. La sesión usa PKCE. El ingreso al historial y la opción de ver solo carritos conservan los permisos básicos de identidad.
 
-1. La Central verifica el acceso de administración en el servidor. El resumen de carritos usa solo el día y el conteo agregado. La captura comenzó el 17/12/2026 en hora argentina. Ese día es parcial. Se excluye la referencia técnica de #161 y se muestran totales comparativos solo con días completos.
+1. La Central verifica el acceso de administración en el servidor. En esta versión inicial el resumen usa el día y el conteo agregado. La captura comenzó el 17/12/2026 en hora argentina. Ese día es parcial. Se excluye la referencia técnica de #161 y se muestran comparaciones solo con días completos.
 2. Solo al elegir el informe de Google se solicitan `analytics.readonly` y `webmasters.readonly`. Los permisos de Google dependen de cada cuenta. El navegador consulta directamente la propiedad GA4 y el dominio GSC indicados arriba. No guarda claves en disco, no pasa el token de Google al endpoint de carritos ni incorpora datos privados en recursos públicos. Cerrar sesión limpia el informe. Un nuevo ingreso vuelve a consultar los datos.
 3. Se consultan cuatro ventanas, de 7 y 28 días con sus períodos anteriores, hasta tres días antes de hoy en Argentina. GSC usa sus fechas de origen y datos finales. GA4 agrupa consultas en tres lotes. Search Console pide cuatro totales y una serie diaria. El selector usa el informe ya cargado. No se consultan frases de búsqueda, Business Profile ni ventas.
 4. La tasa usa sesiones filtradas por `whatsapp_click` sobre sesiones totales. Las cifras de eventos, sesiones y carritos miden cosas diferentes. Se omiten desgloses muestreados, incompletos o sujetos a umbral. Los permisos faltantes se indican por fuente. Evitar atribuir a cero los indicadores ausentes.
+
+### La Colorada Cocina Analytics · #147 · 21/12/2026
+
+El resumen muestra las dos semanas anteriores de lunes a domingo según la fecha argentina de la Central. Si el último domingo queda dentro del margen de procesamiento, el panel lo indica. La vista de detalle conserva los cuatro períodos de 7 y 28 días con tres días de margen.
+
+- El resumen usa usuarios totales de GA4. El detalle conserva usuarios activos. La tasa divide sesiones con al menos un `whatsapp_click` por sesiones totales. Los cambios en tasas se expresan en puntos porcentuales. Sin denominador o sin dato verificable se muestra un guion.
+- Los cuatro informes semanales de GA4 comparten el tercer lote con el desglose geográfico. Si las semanas coinciden con los períodos de siete días, se reutiliza la respuesta. Se mantienen tres solicitudes agrupadas a GA4 y cinco a Search Console por ingreso completo. El modo de carritos prescinde de ambas fuentes.
+- La función `lc_resumen_carritos_web` amplía los agregados diarios. Cuenta una vez cada referencia, suma cantidades por línea y el total cotizado por carrito en pesos. El promedio divide el valor total por los carritos observados. Sin carritos queda sin definir. El conteo con celular indica cuántos registros tienen un número normalizado. No identifica personas únicas. El endpoint devuelve solo la fecha y los cuatro agregados al administrador.
+- La apertura de WhatsApp puede interrumpirse. El importe corresponde a la selección del cliente antes de confirmar y no integra ventas. No se vinculan sesiones de GA4 con teléfonos, direcciones ni referencias. No se calcula una conversión de clic a venta. El conteo excluye la prueba controlada de #161.
+- Los períodos incompletos muestran lo observado con su cobertura, sin extrapolar ni comparar hasta disponer de dos períodos completos. El primer día fue parcial. Hoy figura aparte. Las cifras reales permanecen en el panel privado.
 
 ### Exportador local opcional
 

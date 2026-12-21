@@ -40,7 +40,7 @@ Al elegir **Enviar por WhatsApp**, el carrito se registra en el historial privad
 
 ### Métricas web (#147)
 
-En [Métricas web](https://la-colorada-precios-local.vercel.app/metricas.html), **Entrar y actualizar con Google** consulta GA4, Search Console y carritos al iniciar sesión. **Ver solo carritos con Google** omite los permisos de informes. El panel mantiene la importación local como alternativa. Ver [operación del tablero](documentation/tablero-interno.md) y [fuentes y permisos](documentation/analytics.md).
+En [Métricas web](https://la-colorada-precios-local.vercel.app/metricas.html), **Entrar y actualizar con Google** consulta GA4, Search Console y carritos al iniciar sesión. **Ver solo carritos con Google** omite los permisos de informes. La vista **La Colorada Cocina Analytics** compara la última semana de lunes a domingo con la anterior. Incluye carritos, unidades, valor de los carritos y cobertura. El detalle de 7 y 28 días y la importación local siguen disponibles. Ver [operación del tablero](documentation/tablero-interno.md) y [fuentes y permisos](documentation/analytics.md).
 
 ### Visión de evolución del panel interno
 

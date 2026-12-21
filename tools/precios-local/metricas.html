@@ -2,37 +2,73 @@
 <html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://gwvaixuymtctmzrfoewl.supabase.co https://analyticsdata.googleapis.com https://www.googleapis.com; style-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'">
-<title>Métricas web | La Colorada</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/metricas.css">
+<title>Métricas web | La Colorada Cocina Analytics</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/metricas.css">
 <script src="/central-public.js" defer></script><script type="module" src="/metricas.js"></script></head>
 <body><main class="metrics-page">
-<header><p class="brand">LA COLORADA · INTELIGENCIA COMERCIAL</p><h1>Métricas web</h1><p>Del descubrimiento al pedido confirmado.</p><nav class="ops-nav"><a href="/">Central de pedidos</a><a href="/cocina.html">Cocina</a><a href="https://lacoloradacocina.com.ar/">Web comercial</a></nav></header>
+<header class="insight-header">
+  <div><p class="brand">LA COLORADA COCINA <span> / </span> ANALYTICS</p><h1>Métricas web</h1></div>
+  <nav class="ops-nav"><a href="/">Central de pedidos</a><a href="/pedidos-web.html" target="_blank" rel="noopener">Historial web ↗</a><a href="/cocina.html">Cocina</a><a href="https://lacoloradacocina.com.ar/">Web comercial</a></nav>
+</header>
 <section id="connect" class="metrics-content" hidden>
-  <h2>Actualización automática</h2>
-  <p>Al entrar, se consultan los carritos de la Central y los datos de La Colorada en Analytics y Search Console. Google te pedirá permisos de lectura. Solo consultamos este sitio.</p>
-  <div class="metrics-actions"><button id="open-google">Entrar y actualizar con Google</button><button id="only-carts">Ver solo carritos con Google</button></div>
+  <div>
+    <p class="eyebrow">INFORME PRIVADO · EQUIPO</p>
+    <h2>Cómo llega la gente y qué quiere pedir</h2>
+    <p>Compará la última semana con la anterior y revisá los carritos que se armaron en la web al abrir WhatsApp.</p>
+    <div class="metrics-actions"><button id="open-google">Entrar y actualizar con Google</button><button id="only-carts">Ver solo carritos con Google</button></div>
+    <p class="muted">El informe completo pide acceso de lectura a Analytics y Search Console. La opción de carritos solo verifica tu identidad.</p>
+  </div>
+  <ol class="login-guide">
+    <li><b>Visitas</b><small>Usuarios, sesiones y canales de origen</small></li>
+    <li><b>Contacto</b><small>WhatsApp, teléfono y cómo llegar</small></li>
+    <li><b>Carritos web</b><small>Unidades y valor al intentar pedir</small></li>
+  </ol>
 </section>
-<p id="metrics-status" role="status">Preparando el panel…</p>
+<div class="metrics-status-row"><p id="metrics-status" role="status">Preparando el panel…</p><button id="exit" type="button" hidden>Cerrar sesión</button></div>
+<div id="weekly" hidden>
+  <div class="week-head">
+    <div><p class="eyebrow">SEMANA PASADA · LUNES A DOMINGO</p><h2 id="week-range"></h2><p id="week-compare"></p></div>
+    <a class="today" href="/pedidos-web.html" target="_blank" rel="noopener"><span>Carritos de hoy ↗</span><b id="cart-today"></b><small>En curso · Argentina</small></a>
+  </div>
+  <div id="week-web">
+    <div id="week-kpis" class="metrics-grid"></div>
+    <div class="weekly-pair">
+      <section><h3>Principales canales</h3><small>Sesiones por origen · GA4</small><div id="week-channels"></div></section>
+      <section><h3>Acciones en la web</h3><table id="week-events"><thead><tr><th>Medición</th><th>Semana</th><th>Anterior</th></tr></thead><tbody></tbody></table></section>
+    </div>
+  </div>
+  <section class="cart-week">
+    <div class="cart-title"><div><p class="eyebrow">CENTRAL DE PEDIDOS</p><h3>Carritos al abrir WhatsApp</h3></div><span id="coverage"></span></div>
+    <p class="muted" id="week-cart-note"></p>
+    <div class="weekly-pair">
+      <div id="week-carts" class="metrics-grid"></div>
+      <div id="cart-strip" aria-label="Carritos de cada día"></div>
+    </div>
+    <p class="muted">Se excluye la prueba técnica. Los enlaces directos a WhatsApp quedan fuera de los carritos. El clic no confirma la recepción del mensaje ni una venta.</p>
+  </section>
+</div>
+<details id="manual"><summary>Importar un archivo</summary>
+  <label for="snapshot">Informe privado (JSON)</label><input type="file" id="snapshot" accept=".json,application/json">
+  <button id="clear-report" type="button" disabled>Borrar de pantalla</button>
+</details>
+<div id="period-detail" hidden>
+<div class="metrics-toolbar">
+  <div><label for="period">Detalle por período</label><select id="period" disabled><option>Sin informe</option></select></div>
+  <p id="metrics-period" class="muted"></p>
+</div>
 <section id="cart-info" hidden>
-  <h2>Carritos al tocar «Enviar por WhatsApp»</h2>
+  <h2>Carritos del período</h2>
   <div id="cart-cards" class="metrics-grid metrics-content"></div>
   <p class="metrics-content muted" id="cart-note"></p>
 </section>
-<div class="metrics-toolbar">
-  <div><label for="period">Período</label><select id="period" disabled><option>Sin informe</option></select></div>
-  <button id="exit" type="button" hidden>Cerrar sesión</button>
-  <details id="manual"><summary>Importar un archivo</summary>
-    <label for="snapshot">Informe privado (JSON)</label><input type="file" id="snapshot" accept=".json,application/json">
-    <button id="clear-report" type="button" disabled>Borrar de pantalla</button>
-  </details>
-</div>
-<p id="metrics-period"></p>
-<details class="metrics-help"><summary>Fuentes y privacidad</summary><p>Google se consulta al iniciar sesión, con los permisos de tu cuenta. El panel usa solo los datos de este sitio y mantiene el informe en esta pestaña. Se muestran 7 o 28 días y su comparación, con tres días de margen para procesamiento. Search Console usa su propio calendario. Un guion indica que falta el dato.</p><p>La opción de carritos no solicita permisos de Analytics ni Search Console. Para importar un informe local, cerrá la sesión. Evitá archivos con datos personales.</p><p><a href="https://analytics.google.com/">Google Analytics 4</a> · <a href="https://search.google.com/search-console">Search Console</a> · <a href="/metricas-formato.json" download>Formato JSON vacío</a></p></details>
+<div id="google-detail">
 <section><h2>01 · Resumen ejecutivo</h2><div id="kpis" class="metrics-grid metrics-content"></div><p id="comparison" class="metrics-content muted"></p></section>
-<section><h2>02 · Volantes y adquisición</h2><div class="metrics-content"><p>Volante 1 (/v1), oficinas (/o), tráfico directo, otros y sin atribución. Una visita a /v1 no prueba un escaneo físico; los clics a WhatsApp no son ventas.</p><div class="scroll-table"><table id="campaigns"><thead><tr><th>Origen</th><th>Sesiones</th><th>Accesos v1</th><th>Promos</th><th>Clics WA</th><th>Pedidos</th><th>Ventas ARS</th></tr></thead><tbody></tbody></table></div><h3>Embudo de intención · sesiones</h3><div id="funnel"></div><p class="muted">Tasa de contacto = sesiones con clic de WhatsApp / sesiones. Los eventos de clic o agregado pueden repetirse.</p></div></section>
+<section><h2>02 · Volantes y adquisición</h2><div class="metrics-content"><p>Volante 1 (/v1), oficinas (/o), tráfico directo, otros y sin atribución. Las visitas a /v1 pueden venir de enlaces o del QR. Las ventas requieren confirmación.</p><div class="scroll-table"><table id="campaigns"><thead><tr><th>Origen</th><th>Sesiones</th><th>Accesos v1</th><th>Promos</th><th>Clics WA</th><th>Pedidos</th><th>Ventas ARS</th></tr></thead><tbody></tbody></table></div><h3>Embudo de intención · sesiones</h3><div id="funnel"></div><p class="muted">Tasa de contacto = sesiones con clic de WhatsApp / sesiones. Los eventos de clic o agregado pueden repetirse.</p></div></section>
 <section><h2>03 · Mapa de visitas</h2><div class="metrics-content"><div class="map-toolbar"><label for="map-region">Área</label><select id="map-region"><option value="local">Zona Norte y AMBA</option><option value="all">Todas las ciudades con coordenadas</option></select></div><div id="geo-map" class="map-frame" role="img" aria-label="Mapa geográfico de ciudades"></div><p id="geo-note" class="muted"></p><div class="scroll-table"><table id="geo-table"><thead><tr><th>Ciudad / región</th><th>Sesiones</th><th>Usuarios</th></tr></thead><tbody></tbody></table></div><p class="muted">Ubicación aproximada de visitas según GA4, no dirección del cliente ni cobertura de delivery. Se muestran solo ciudades con al menos 5 sesiones. Mapa esquemático geográfico sin calles.</p></div></section>
 <section><h2>04 · Evolución diaria</h2><div class="metrics-content"><div class="map-toolbar"><label for="trend-metric">Indicador</label><select id="trend-metric"><option value="sessions">Sesiones</option><option value="whatsappClicks">Clics WhatsApp</option><option value="flyerVisits">Accesos /v1</option><option value="clicks">Clics Google</option></select></div><div id="trend" class="chart-frame"></div><p id="trend-note" class="muted"></p></div></section>
 <section><h2>05 · Descubrimiento en Google</h2><div id="seo" class="metrics-grid metrics-content"></div><div class="metrics-content"><h3>Consultas de búsqueda</h3><div id="queries"></div></div></section>
 <section><h2>06 · Canales, contenido y dispositivos</h2><div class="metrics-content metric-columns"><div><h3>Canales de tráfico</h3><div id="channels"></div><h3>Dispositivos</h3><div id="devices"></div></div><div><h3>Páginas más vistas</h3><div id="pages"></div><h3>Promos agregadas</h3><div id="promos"></div></div></div></section>
-<section><h2>07 · Perfil de Google y resultado comercial</h2><div id="business" class="metrics-grid metrics-content"></div><div id="sales" class="metrics-grid metrics-content"></div><p class="metrics-content muted">Pedidos, nuevos clientes y ventas solo desde registros confirmados y deduplicados. No se deducen a partir de clics. No se consulta la API operativa desde esta pantalla.</p></section>
+<section id="extra-sources"><h2>07 · Perfil de Google y resultado comercial</h2><div id="business" class="metrics-grid metrics-content"></div><div id="sales" class="metrics-grid metrics-content"></div><p class="metrics-content muted">Pedidos, nuevos clientes y ventas solo desde registros confirmados y deduplicados. No se deducen a partir de clics. No se consulta la API operativa desde esta pantalla.</p></section>
+</div></div>
+<details class="metrics-help"><summary>Fuentes y privacidad</summary><p>Al iniciar sesión se consulta la web de La Colorada con los permisos de tu cuenta. El informe queda en esta pestaña. El resumen abarca la última semana de lunes a domingo. El detalle de 7 y 28 días reserva tres días para procesamiento. Search Console usa su propio calendario. Un guion indica que falta el dato.</p><p>La opción de carritos solo consulta la Central. Para importar un informe local, cerrá la sesión. Evitá archivos con datos personales.</p><p><a href="https://analytics.google.com/">Google Analytics 4</a> · <a href="https://search.google.com/search-console">Search Console</a> · <a href="/metricas-formato.json" download>Formato JSON vacío</a></p></details>
 <footer class="muted">La Colorada · Métricas internas · Sin servicios adicionales · <a href="/">Volver a pedidos</a></footer>
 </main></body></html>

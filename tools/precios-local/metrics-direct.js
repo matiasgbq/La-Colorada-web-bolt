@@ -1,4 +1,4 @@
-import { GA_PROPERTY, PROPERTY, parseReport } from './metrics-model.js';
+import { GA_PROPERTY, PROPERTY, parseReport, rate } from './metrics-model.js';
 
 const events = {
   whatsapp_click: 'whatsappClicks', phone_click: 'phoneClicks', directions_click: 'directionsClicks',
@@ -22,15 +22,38 @@ export function windows(today) {
     from: shift(end, 1 - size - offset), to: shift(end, -offset),
   })));
 }
+// The server supplies today's civil date in Buenos Aires, including when the device is abroad.
+export function closedWeeks(today) {
+  const end = shift(today, -(new Date(today).getUTCDay() || 7));
+  return [0, 7].map(offset => ({ from: shift(end, -6 - offset), to: shift(end, -offset) }));
+}
+
+const start = '2026-12-17'; // launch day was only partially observed
+export function cartSummary(days, { from, to }) {
+  const slots = Array.from({ length: (Date.parse(to) - Date.parse(from)) / 86400000 + 1 }, (_, i) => {
+    const date = shift(from, i);
+    return { date, row: days.find(d => d.dia === date), partial: date === start || date === days[0]?.dia };
+  });
+  const observed = slots.filter(s => s.row);
+  const complete = observed.length === slots.length && observed.every(s => !s.partial);
+  const sum = key => observed.length && observed.every(s => Number.isSafeInteger(s.row[key]))
+    ? observed.reduce((total, s) => total + s.row[key], 0) : null;
+  const count = sum('carritos'), amount = sum('importe');
+  return { slots, complete, first: observed[0]?.date, last: observed.at(-1)?.date, count, amount,
+    units: sum('unidades'), phones: sum('con_celular'), average: rate(amount, count) };
+}
 export function cartTotals(days, from, to) {
-  const selected = days.filter(d => d.dia >= from && d.dia <= to);
-  if (from <= '2026-12-17' || selected.length !== (Date.parse(to) - Date.parse(from)) / 86400000 + 1) return null;
-  return selected.reduce((n, d) => n + d.carritos, 0);
+  const summary = cartSummary(days, { from, to });
+  return summary.complete ? summary.count : null;
 }
 export function validDays(days) {
   if (!Array.isArray(days) || !days.length || days.length > 59) return false;
-  return days.every(({ dia, carritos }, i) => /^\d{4}-\d\d-\d\d$/.test(dia) &&
-    dia === shift(days[0].dia, -i) && Number.isSafeInteger(carritos) && carritos >= 0);
+  return days.every((d, i) => d && /^\d{4}-\d\d-\d\d$/.test(d.dia) && d.dia >= start &&
+    Number.isFinite(Date.parse(d.dia)) && d.dia === shift(days[0].dia, -i) &&
+    Number.isSafeInteger(d.carritos) && d.carritos >= 0 &&
+    [d.importe, d.unidades, d.con_celular].every(n => n == null ||
+      (Number.isSafeInteger(n) && n >= 0 && (d.carritos > 0 || n === 0))) &&
+    (d.con_celular == null || d.con_celular <= d.carritos));
 }
 
 const reportsUrl = 'https://analyticsdata.googleapis.com/v1beta/properties/' + GA_PROPERTY + ':batchRunReports';
@@ -66,10 +89,12 @@ function rowsOf(report, spec) {
   });
 }
 
-// Four periods share the same GA4 calls. A missing breakdown stays unavailable.
+// Use the remaining four slots of the third GA4 batch for the Monday report.
+// Keep the rolling detail and Search Console on their own processing cutoff.
 export async function loadGoogle(providerToken, today, signal, send = fetch) {
   const periods = windows(today);
-  if (!providerToken) return { periods, ga: 'sin permiso', search: 'sin permiso' };
+  const weeks = closedWeeks(today);
+  if (!providerToken) return { periods, weeks, ga: 'sin permiso', search: 'sin permiso' };
   async function post(url, data) {
     const res = await send(url, {
       method: 'POST', headers: { Authorization: 'Bearer ' + providerToken, 'Content-Type': 'application/json' },
@@ -79,27 +104,30 @@ export async function loadGoogle(providerToken, today, signal, send = fetch) {
     if (!res.ok) throw Error([401, 403].includes(res.status) ? 'sin permiso' : 'no disponible');
     return res.json();
   }
-  const ranges = periods.map(({ from, to }, i) => ({ name: 'p' + i, startDate: from, endDate: to }));
+  const ranges = list => list.map(({ from, to }, i) => ({ name: 'p' + i, startDate: from, endDate: to }));
   const sources = periods.map(() => ({ daily: new Map(), campaigns: new Map() }));
-  const specs = [];
-  function define(dimensions, metrics, consume, dimensionFilter) {
-    specs.push({ consume, query: {
-      dateRanges: ranges, dimensions: dimensions.map(name => ({ name })), metrics: metrics.map(name => ({ name })),
+  const specs = [], weekly = [];
+  const sameWeek = weeks[0].to === periods[0].to;
+  function define(dimensions, metrics, consume, dimensionFilter, includeWeek = false) {
+    const query = {
+      dateRanges: ranges(periods), dimensions: dimensions.map(name => ({ name })), metrics: metrics.map(name => ({ name })),
       dimensionFilter, limit: '10000',
-    } });
+    };
+    specs.push({ consume, query, target: periods });
+    if (includeWeek && !sameWeek) weekly.push({ consume, query: { ...query, dateRanges: ranges(weeks) }, target: weeks });
   }
   const add = (map, key, metric, count) => {
     const item = map.get(key) ?? {};
     item[metric] = (item[metric] ?? 0) + count;
     map.set(key, item);
   };
-  define([], ['activeUsers', 'sessions', 'screenPageViews', 'engagedSessions'], (p, r) => {
-    Object.assign(p.ga4, { users: r.activeUsers, sessions: r.sessions, pageViews: r.screenPageViews, engagedSessions: r.engagedSessions });
-  });
+  define([], ['activeUsers', 'totalUsers', 'sessions', 'screenPageViews', 'engagedSessions'], (p, r) => {
+    Object.assign(p.ga4, { users: r.activeUsers, totalUsers: r.totalUsers, sessions: r.sessions, pageViews: r.screenPageViews, engagedSessions: r.engagedSessions });
+  }, undefined, true);
   define(['eventName'], ['eventCount'], (p, r) => {
     if (Object.hasOwn(events, r.eventName)) p.ga4[events[r.eventName]] = r.eventCount;
-  }, eventFilter);
-  define([], ['sessions'], (p, r) => { p.ga4.contactSessions = r.sessions; }, contactFilter);
+  }, eventFilter, true);
+  define([], ['sessions'], (p, r) => { p.ga4.contactSessions = r.sessions; }, contactFilter, true);
   define(['date'], ['sessions'], (_, r, s) => add(s.daily, r.date, 'sessions', r.sessions));
   define(['date', 'eventName'], ['eventCount'], (_, r, s) => {
     if (Object.hasOwn(events, r.eventName)) add(s.daily, r.date, events[r.eventName], r.eventCount);
@@ -116,7 +144,7 @@ export async function loadGoogle(providerToken, today, signal, send = fetch) {
   ]) {
     define([dim], [metric], (p, r) => {
       if (readable(r[dim])) (p[name] ??= []).push({ label: r[dim], metrics: { [alias]: r[metric] } });
-    });
+    }, undefined, name === 'channels');
   }
   define(['city', 'region', 'country'], ['sessions', 'activeUsers'], (p, r) => {
     const region = r.region + ' · ' + r.country;
@@ -126,16 +154,16 @@ export async function loadGoogle(providerToken, today, signal, send = fetch) {
       ...(coords ? { lat: coords[0], lon: coords[1] } : {}) });
   });
   const errors = { ga: [], search: [] };
-  for (const p of periods) p.ga4 = {};
+  for (const p of [...periods, ...weeks]) p.ga4 = {};
   async function batch(chunk) {
     try {
       const response = await post(reportsUrl, { requests: chunk.map(s => s.query) });
       chunk.forEach((spec, index) => {
         try {
           for (const row of rowsOf(response.reports[index], spec.query)) {
-            const i = ranges.findIndex(d => d.name === row.dateRange);
+            const i = spec.query.dateRanges.findIndex(d => d.name === row.dateRange);
             if (i < 0) throw Error('range');
-            spec.consume(periods[i], row, sources[i]);
+            spec.consume(spec.target[i], row, spec.target === periods ? sources[i] : undefined);
           }
         } catch { errors.ga.push('incompleto'); }
       });
@@ -155,22 +183,28 @@ export async function loadGoogle(providerToken, today, signal, send = fetch) {
         }
       } else if (rows.length) {
         const { clicks, impressions, ctr, position } = rows[0];
+        if (![clicks, impressions].every(n => Number.isSafeInteger(n) && n >= 0) ||
+            clicks > impressions || !Number.isFinite(ctr) || ctr < 0 || ctr > 1 ||
+            !Number.isFinite(position) || position < 1) throw Error('incompleto');
         periods[i].gsc = { clicks, impressions, ctr, position };
       }
     } catch (err) { errors.search.push(err.message); }
   }
   await Promise.all([
-    batch(specs.slice(0, 5)), batch(specs.slice(5, 10)), batch(specs.slice(10)),
+    batch(specs.slice(0, 5)), batch(specs.slice(5, 10)), batch([...specs.slice(10), ...weekly]),
     ...periods.map((p, i) => search(p.from, p.to, i)), search(periods[3].from, periods[0].to),
   ]);
+  const reportWeeks = sameWeek ? periods.slice(0, 2) : weeks;
+  for (const p of [...periods, ...weeks]) {
+    if (p.ga4.contactSessions > p.ga4.sessions || p.ga4.contactSessions > p.ga4.whatsappClicks) { delete p.ga4.contactSessions; errors.ga.push('incompleto'); }
+    if (p.channels) p.channels = top(p.channels, 'sessions');
+  }
   for (const [i, p] of periods.entries()) {
-    if (p.ga4.contactSessions > p.ga4.sessions) { delete p.ga4.contactSessions; errors.ga.push('incompleto'); }
     p.campaigns = Array.from(sources[i].campaigns, ([id, metrics]) => ({ id, metrics }));
     p.daily = Array.from(sources[i].daily, ([d, metrics]) => ({
       date: d.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3'), metrics,
     })).filter(d => d.date >= p.from && d.date <= p.to).sort((a,b) => a.date.localeCompare(b.date));
     if (p.geo) p.geo = p.geo.sort((a,b) => b.sessions - a.sessions).slice(0, 500);
-    if (p.channels) p.channels = top(p.channels, 'sessions');
     if (p.pages) p.pages = top(p.pages, 'pageViews');
     if (p.devices) p.devices = top(p.devices, 'sessions');
   }
@@ -180,7 +214,9 @@ export async function loadGoogle(providerToken, today, signal, send = fetch) {
   }
   return {
     periods: parseReport({ schema: 'lc-web-metrics-v2', property: PROPERTY, gaProperty: GA_PROPERTY, periods }),
-    ga: status(periods.some(p => p.ga4.sessions != null), periods.some(p => p.ga4.sessions == null), errors.ga),
+    weeks: parseReport({ schema: 'lc-web-metrics-v2', property: PROPERTY, gaProperty: GA_PROPERTY, periods: reportWeeks }),
+    ga: status([...periods, ...reportWeeks].some(p => p.ga4.sessions != null),
+      [...periods, ...reportWeeks].some(p => p.ga4.sessions == null), errors.ga),
     search: status(periods.some(p => p.gsc), periods.some(p => !p.gsc), errors.search),
   };
 }

@@ -2,7 +2,7 @@
 export const PROPERTY = "sc-domain:lacoloradacocina.com.ar";
 export const GA_PROPERTY = "558313622";
 export const CAMPAIGNS = {volante_v1:"Volante 1 · /v1",oficinas:"Oficinas · /o",direct:"Directo",other:"Otros canales",unknown:"Sin atribución"};
-export const COUNT_KEYS = ["users","sessions","engagedSessions","pageViews","contactSessions","whatsappClicks","phoneClicks","directionsClicks","blogClicks","flyerVisits","promoAdds","clicks","impressions","orders","newCustomers","profileViews","websiteClicks","calls","routeRequests"];
+export const COUNT_KEYS = ["users","totalUsers","sessions","engagedSessions","pageViews","contactSessions","whatsappClicks","phoneClicks","directionsClicks","blogClicks","flyerVisits","promoAdds","clicks","impressions","orders","newCustomers","profileViews","websiteClicks","calls","routeRequests"];
 export const RATE_KEYS = ["ctr","position","revenue"];
 const own = (x,k) => Object.prototype.hasOwnProperty.call(x,k);
 const object = x => x && typeof x === "object" && !Array.isArray(x);
