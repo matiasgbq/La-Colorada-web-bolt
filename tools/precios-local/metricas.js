@@ -1,12 +1,8 @@
-import {parseReport,days,previous,value,rate,CAMPAIGNS,geoVisible,coordinates,LOCAL_BOUNDS,inBounds,boundsFor,project} from "./metrics-model.js";
-import {metricsUrl, startGoogle, takeGoogleCode} from "./history-google.js";
+import {days,previous,value,rate,CAMPAIGNS,geoVisible,coordinates,LOCAL_BOUNDS,inBounds,boundsFor,project} from "./metrics-model.js";
 import {cartSummary, closedWeeks, loadGoogle, validDays, windows} from "./metrics-direct.js";
 const $=id=>document.getElementById(id);
 const nf=new Intl.NumberFormat("es-AR",{maximumFractionDigits:2}),pf=new Intl.NumberFormat("es-AR",{style:"percent",maximumFractionDigits:2}),money=new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0});
 const fmt=(v,kind="count")=>v==null?"—":kind==="pct"?pf.format(v):kind==="money"?money.format(v):nf.format(v);
-let periods=[],revision=0;
-const published = location.origin + location.pathname === metricsUrl;
-let session = null, cartDays = [], weeklyReports = [], expire, controller;
 const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x;};
 const svg=(tag,attrs={})=>{const x=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))x.setAttribute(k,String(v));return x;};
 const svgText=(root,x,y,text,attrs={})=>{const t=svg("text",{x,y,...attrs});t.textContent=text;root.append(t);};
@@ -44,221 +40,243 @@ const channelLabels = new Map([
   ["Paid Search", "Búsqueda paga"], ["Email", "Correo"],
 ]);
 
-function cartCards(target, current, prior) {
-  const compare = current.complete && prior?.complete ? prior : null;
-  const mobile = current.phones == null ? "Sin dato de celular" : fmt(current.phones)+" con celular";
-  cards(target, [
-    ["Carritos", current.count, mobile, null, compare?.count],
-    ["Unidades", current.units, "Cantidades de la carta", null, compare?.units],
-    ["Valor total", current.amount, "ARS en carritos", "money", compare?.amount],
-    ["Valor promedio", current.average, "ARS por carrito", "money", compare?.average],
-  ]);
-}
-function coverageLabel(summary) {
-  if (!summary.first) return "Sin registros disponibles para estas fechas.";
-  if (summary.complete) return "Período completo.";
-  const start = summary.first === summary.last ? showDate(summary.first) : rangeLabel(summary.first, summary.last);
-  return "Datos disponibles · " + start + "." + (summary.first === "2026-12-17" ? " El 17/12 fue parcial." : "");
-}
-function renderWeek() {
-  const today = cartDays[0];
-  $("weekly").hidden = !today;
-  if (!today) {
-    for (const id of ["week-range","week-compare","cart-today","week-kpis","week-channels",
-      "week-carts","cart-strip","coverage","week-cart-note"]) $(id).replaceChildren();
-    $("week-events").querySelector("tbody").replaceChildren();
-    return;
-  }
-  const [current, prior] = weeklyReports.length ? weeklyReports : closedWeeks(today.dia);
-  const g = current.ga4, old = prior.ga4;
-  const recent = Date.parse(today.dia) - Date.parse(current.to) < 3 * 86400000;
-  $("week-range").textContent = rangeLabel(current.from, current.to);
-  $("week-compare").textContent = "Comparada con " + rangeLabel(prior.from, prior.to) +
-    (g && recent ? " · GA4 todavía puede ajustar los últimos días." : "");
-  $("cart-today").textContent = fmt(today.carritos);
-  $("week-web").hidden = !g;
-  if (g) {
-    cards("week-kpis", [
-      ["Usuarios totales",g.totalUsers,"GA4",null,old?.totalUsers],
-      ["Sesiones",g.sessions,"Visitas a la web",null,old?.sessions],
-      ["Sesiones con WhatsApp",g.contactSessions,"Al menos un clic",null,old?.contactSessions],
-      ["Tasa de contacto",rate(g.contactSessions,g.sessions),"Sesiones con clic / sesiones","pct",rate(old?.contactSessions,old?.sessions)],
-    ]);
-    const channels = current.channels?.slice(0,3).map(row => ({
-      ...row, label:channelLabels.get(row.label) ?? row.label,
-    }));
-    bars("week-channels",channels,"sessions");
-    table("week-events",[
-      ["Páginas vistas","pageViews"],["Clics a WhatsApp","whatsappClicks"],
-      ["Clics al teléfono","phoneClicks"],["Cómo llegar","directionsClicks"],
-    ].map(([label,key]) => [label,fmt(g[key]),fmt(old?.[key])]),3);
-  }
 
-  const summary = cartSummary(cartDays,current), previousWeek = cartSummary(cartDays,prior);
-  $("coverage").textContent = summary.complete ? "Semana completa" : summary.first ? "Semana parcial" : "Sin cobertura";
-  $("week-cart-note").textContent = (summary.complete ? "" : coverageLabel(summary)+" ") +
-    (summary.complete && previousWeek.complete ? "Comparación con la semana anterior." : "Comparación pendiente hasta tener dos semanas completas.");
-  cartCards("week-carts",summary,previousWeek);
-  const max = Math.max(1, ...summary.slots.map(s => s.row?.carritos ?? 0));
-  $("cart-strip").replaceChildren(...summary.slots.map(({date,row,partial}) => {
-    const column = el("div",null, !row?"no-day":partial?"half-day":"");
-    const meter = el("div",null,"day-track"), bar = el("div",null,"day-bar");
-    bar.style.height = ((row?.carritos ?? 0)/max * 100)+"%";
+const zone = 'America/Argentina/Buenos_Aires';
+const clock = new Intl.DateTimeFormat('es-AR', { timeZone:zone, hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
+const api = SUPABASE_URL + '/functions/v1/la-colorada-pedidos-web?vista=metricas';
+const minute = 60000;
+
+const template = `
+  <div class="period-options" role="group" aria-label="Período del informe">
+    <button data-period="week">Semana pasada</button>
+    <button data-period="7">7 días</button>
+    <button data-period="28">28 días</button>
+  </div>
+  <p id="metric-error" role="status" hidden></p>
+  <div id="loaded" hidden>
+    <div class="week-head">
+      <div><h2 id="week-range"></h2><p id="week-compare"></p></div>
+      <button class="today" id="today-history"><span>Carritos hoy →</span><b id="cart-today"></b><small>Día en curso</small></button>
+    </div>
+    <section class="cart-week">
+      <div class="cart-title">
+        <div><h3>Carritos guardados en la web</h3>
+          <p class="muted">Al tocar «Enviar por WhatsApp». El registro muestra la intención de pedir. La confirmación ocurre en WhatsApp.</p></div>
+        <button id="cart-detail">Ver carritos del período →</button>
+      </div>
+      <div class="weekly-pair">
+        <div id="week-carts" class="metrics-grid"></div>
+        <div id="cart-strip" aria-label="Carritos guardados por día"></div>
+      </div>
+      <p class="muted" id="week-cart-note"></p>
+    </section>
+    <div id="source-state" role="status"></div>
+    <button id="authorize" hidden>Ver visitas con Google</button>
+    <div id="week-web" hidden>
+      <h2 class="subheading">Visitas y contacto</h2>
+      <div id="week-kpis" class="metrics-grid"></div>
+      <div class="weekly-pair">
+        <section><h3>¿De dónde vienen?</h3><small>Sesiones por canal</small><div id="week-channels"></div></section>
+        <section><h3>¿Qué hacen en la web?</h3><table id="week-events"><thead><tr><th>Acción</th><th>Período</th><th>Anterior</th></tr></thead><tbody></tbody></table></section>
+      </div>
+      <p class="muted">WhatsApp incluye todos los accesos de la página, también los que se hacen sin armar un carrito.</p>
+    </div>
+    <div id="deep" hidden>
+      <section><h3>Evolución diaria</h3><div class="metrics-content"><div class="map-toolbar"><label for="trend-metric">Indicador</label><select id="trend-metric"><option value="sessions">Sesiones</option><option value="whatsappClicks">Clics WhatsApp</option><option value="flyerVisits">Accesos /v1</option><option value="clicks">Clics Google</option></select></div><div id="trend" class="chart-frame"></div><p id="trend-note" class="muted"></p></div></section>
+      <details class="breakdown"><summary>Dispositivos y páginas más vistas</summary>
+        <div class="metrics-content metric-columns"><div><h3>Sesiones por dispositivo</h3><div id="devices"></div></div>
+        <div><h3>Páginas más vistas</h3><div id="pages"></div></div></div>
+      </details>
+      <details class="breakdown"><summary>Volantes y promociones</summary>
+        <div class="scroll-table"><table id="campaigns"><thead><tr><th>Origen</th><th>Sesiones</th><th>Accesos /v1</th><th>Promos</th><th>Clics a WhatsApp</th></tr></thead><tbody></tbody></table></div>
+        <p class="muted">Los accesos a /v1 pueden venir tanto del QR como de enlaces al volante.</p>
+      </details>
+      <details class="breakdown"><summary>¿Dónde están las visitas?</summary><div class="metrics-content"><div class="map-toolbar"><label for="map-region">Área</label><select id="map-region"><option value="local">Zona Norte y AMBA</option><option value="all">Todas las ciudades con coordenadas</option></select></div><div id="geo-map" class="map-frame" role="img" aria-label="Mapa geográfico de ciudades"></div><p id="geo-note" class="muted"></p><div class="scroll-table"><table id="geo-table"><thead><tr><th>Ciudad / región</th><th>Sesiones</th><th>Usuarios</th></tr></thead><tbody></tbody></table></div><p class="muted">Ubicación aproximada de visitas según GA4, no dirección del cliente ni cobertura de delivery. Se muestran solo ciudades con al menos 5 sesiones. Mapa esquemático geográfico sin calles.</p></div></details>
+    </div>
+    <section id="search-section" hidden><h3>Búsquedas en Google</h3><div id="seo" class="metrics-grid"></div></section>
+    <p id="period-hint" class="muted" hidden>Elegí 7 o 28 días para ver la evolución, las búsquedas y las campañas.</p>
+    <details class="metrics-help"><summary>Cómo leer los datos</summary>
+      <p>La semana pasada abarca de lunes a domingo en Argentina. Los períodos de 7 y 28 días dejan tres días para el procesamiento de Google. Search Console usa su propio calendario.</p>
+      <p>La tasa de contacto divide las sesiones con al menos un clic a WhatsApp por el total de sesiones. Un guion indica que falta el dato.</p>
+      <p>Los carritos son registros de la Central. Una persona puede guardar varios. Sus importes reflejan lo elegido antes de confirmar. Se excluye la prueba técnica del 17/12/2026.</p>
+    </details>
+  </div>`;
+
+function renderCarts(summary, before) {
+  const prior = summary.complete && before.complete ? before : null;
+  cards('week-carts', [
+    ['Carritos guardados',summary.count,summary.phones==null?'Registros':fmt(summary.phones)+' con celular',null,prior?.count],
+    ['Unidades',summary.units,'En los carritos',null,prior?.units],
+    ['Valor de carritos',summary.amount,'Total elegido · ARS','money',prior?.amount],
+    ['Promedio',summary.average,'Por carrito · ARS','money',prior?.average],
+  ]);
+  const notice = !summary.first ? 'La captura empezó el 17/12/2026. Sin datos para estas fechas.' :
+    !summary.complete ? 'Cobertura parcial · '+rangeLabel(summary.first,summary.last)+'. El 17/12 fue parcial. Un guion indica que todavía no se medía.' :
+    !prior ? 'Sin comparación hasta contar con dos períodos completos.' : 'La comparación usa períodos completos.';
+  $('week-cart-note').textContent = notice;
+  const max = Math.max(1,...summary.slots.map(s => s.row?.carritos ?? 0));
+  const strip = $('cart-strip');
+  strip.classList.toggle('many',summary.slots.length > 7);
+  strip.replaceChildren(...summary.slots.map(({date,row,partial})=>{
+    const column=el('div',null,!row?'no-day':partial?'half-day':'');
+    const meter=el('div',null,'day-track'), bar=el('div',null,'day-bar');
+    bar.style.height=((row?.carritos ?? 0)/max*100)+'%';
     meter.append(bar);
-    const day = new Date(date).toLocaleDateString("es-AR",{weekday:"short",timeZone:"UTC"});
-    const note = !row ? "sin medición" : fmt(row.carritos)+" carritos"+(partial?" · parcial":"");
-    column.title = showDate(date)+" · "+note;
-    column.append(el("b",fmt(row?.carritos)),meter,el("small",day),el("small",date.slice(8)+(partial && row ? "*":"")));
+    const day=new Date(date).toLocaleDateString('es-AR',{weekday:'short',timeZone:'UTC'});
+    column.title=showDate(date)+' · '+(!row?'sin medición':fmt(row.carritos)+' carritos'+(partial?' · parcial':''));
+    column.append(el('b',fmt(row?.carritos)),meter,el('small',day),el('small',date.slice(8)+(partial&&row?'*':'')));
     return column;
   }));
 }
-function render(){
- const p=periods[Number($("period").value)],prev=p&&previous(periods,p),g=p?.ga4,s=p?.gsc,old=prev?.ga4,oldSeo=prev?.gsc;
- $("period-detail").hidden = !p;
- $("google-detail").hidden = !p || (!!session && !g && !s);
- $("extra-sources").hidden = !p?.business && !p?.sales;
- $("metrics-period").textContent = p ? (session ? "Cierre con 3 días de margen" : "Informe importado") +
-   (prev ? " · Anterior " + rangeLabel(prev.from,prev.to) : "") : "";
- renderWeek();
- $("cart-info").hidden = !cartDays.length || !p;
- if (cartDays.length && p) {
-   const observed = cartSummary(cartDays,p), before = prev && cartSummary(cartDays,prev);
-   cartCards("cart-cards",observed,before);
-   $("cart-note").textContent = coverageLabel(observed) + (observed.complete && before?.complete ?
-     " Cifras anteriores sobre la misma cantidad de días." : " Sin comparación entre períodos incompletos.") +
-     " Los valores corresponden a los carritos antes de la confirmación.";
- } else $("cart-cards").replaceChildren();
- cards("kpis",[["Usuarios activos",value(g,"users"),"Actividad según GA4",null,value(old,"users")],["Sesiones",value(g,"sessions"),"Visitas",null,value(old,"sessions")],["Páginas vistas",value(g,"pageViews"),"Vistas de páginas",null,value(old,"pageViews")],["Contacto WhatsApp",rate(value(g,"contactSessions"),value(g,"sessions")),"Sesiones con clic / sesiones","pct",rate(value(old,"contactSessions"),value(old,"sessions"))],["Sesiones con WhatsApp",value(g,"contactSessions"),"Al menos un clic",null,value(old,"contactSessions")],["Clics WhatsApp",value(g,"whatsappClicks"),"Eventos, no ventas"],["Teléfono",value(g,"phoneClicks"),"Clics para llamar"],["Cómo llegar",value(g,"directionsClicks"),"Clics en indicaciones"],["Desde el blog",value(g,"blogClicks"),"Clics al menú o contacto"],["Accesos /v1",value(g,"flyerVisits"),"Evento flyer_visit"],["Promos agregadas",value(g,"promoAdds"),"Evento promo_add"],["Interacción",rate(value(g,"engagedSessions"),value(g,"sessions")),"Sesiones con interacción","pct"]]);
- $("comparison").textContent=prev?"Período comparable: "+prev.from+" a "+prev.to+". Ver cifras anteriores en las tarjetas.":"Sin período anterior equivalente.";
- table("campaigns",Object.entries(CAMPAIGNS).map(([id,label])=>{const m=p?.campaigns?.find(x=>x.id===id)?.metrics;return [label,...["sessions","flyerVisits","promoAdds","whatsappClicks","orders","revenue"].map(k=>fmt(value(m,k),k==="revenue"?"money":"count"))];}),7);
- bars("funnel",[{label:"Sesiones totales",metrics:{n:value(g,"sessions")}},{label:"Sesiones con interacción",metrics:{n:value(g,"engagedSessions")}},{label:"Sesiones con clic a WhatsApp",metrics:{n:value(g,"contactSessions")}}],"n");
- cards("seo",[["Impresiones",value(s,"impressions"),"Apariciones en Google",null,value(oldSeo,"impressions")],["Clics",value(s,"clicks"),"Clics desde Google",null,value(oldSeo,"clicks")],["CTR",value(s,"ctr")??rate(value(s,"clicks"),value(s,"impressions")),"Clics / impresiones","pct"],["Posición media",value(s,"position"),"Menor número = mejor posición"]]);
- bars("queries",p?.queries,"clicks");bars("channels",p?.channels,"sessions");bars("devices",p?.devices,"sessions");bars("pages",p?.pages,"pageViews");bars("promos",p?.promos,"promoAdds");
- cards("business",[["Vistas del perfil",value(p?.business,"profileViews"),"Business Profile"],["Clics al sitio",value(p?.business,"websiteClicks"),"Business Profile"],["Llamadas",value(p?.business,"calls"),"Clics / acciones de llamada"],["Cómo llegar",value(p?.business,"routeRequests"),"Solicitudes de ruta"]]);
- cards("sales",[["Pedidos confirmados",value(p?.sales,"orders"),"Central · solo confirmados"],["Clientes nuevos",value(p?.sales,"newCustomers"),"Central · deduplicados"],["Ventas atribuibles",value(p?.sales,"revenue"),"Central · importe confirmado","money"],["Clics teléfono web",value(g,"phoneClicks"),"GA4"],["Clics cómo llegar web",value(g,"directionsClicks"),"GA4"],["Blog → menú",value(g,"blogClicks"),"GA4"]]);
- renderGeo(p);renderTrend(p);
-}
-function clear(){periods=[];$("period").replaceChildren(new Option("Sin informe",""));$("period").disabled=true;$("clear-report").disabled=true;render();}
-$("snapshot").addEventListener("change",async()=>{if(session||$("snapshot").disabled)return;const mine=++revision;clear();const file=$("snapshot").files?.[0];if(!file)return;try{if(file.size>2000000)throw Error("Archivo demasiado grande");const data=parseReport(JSON.parse(await file.text()));if(mine!==revision)return;showPeriods(data);$("clear-report").disabled=false;$("metrics-status").textContent="Informe cargado en esta pestaña. Verificar procedencia con la fuente original.";render();}catch{if(mine===revision){clear();$("metrics-status").textContent="No se pudo importar: formato, propiedad o métricas inválidos.";}}});
-$("clear-report").addEventListener("click",()=>{revision++;$("snapshot").value="";clear();$("metrics-status").textContent="Informe eliminado de la pantalla."});
-$("period").addEventListener("change",render);$("map-region").addEventListener("change",render);$("trend-metric").addEventListener("change",render);render();
 
-function busy(on) {
-  $("open-google").disabled = $("only-carts").disabled = $("snapshot").disabled = on;
-}
-function endSession(message) {
-  revision++;
-  controller?.abort();
-  clearTimeout(expire);
-  session = null;
-  cartDays = [];
-  weeklyReports = [];
-  $("snapshot").value = "";
-  $("manual").hidden = false;
-  $("exit").hidden = true;
-  $("connect").hidden = !published;
-  busy(false);
-  clear();
-  $("metrics-status").textContent = message;
-}
-function showPeriods(reports) {
-  periods = reports;
-  $("period").replaceChildren(...reports.map((p,i) => new Option(days(p)+" días · "+rangeLabel(p.from,p.to),String(i))));
-  $("period").disabled = false;
-  render();
-}
-const choose = "Entrá con tu cuenta del equipo para actualizar los datos.";
-async function connect(view) {
-  if (!published || session || $("open-google").disabled) return;
-  busy(true);
-  revision++;
-  clear();
-  $("snapshot").value = "";
-  $("metrics-status").textContent = "Abriendo Google…";
-  try { location.assign(await startGoogle(SUPABASE_URL, sessionStorage, view)); }
-  catch { endSession("No se pudo abrir Google. Probá desde Chrome o Safari."); }
-}
-
-async function update({credentials, googleReports}) {
-  const mine = ++revision;
-  busy(true);
-  $("metrics-status").textContent = "Comprobando acceso a la Central…";
-  controller = new AbortController();
-  const signal = controller.signal;
-  const opts = {cache:"no-store", credentials:"omit", redirect:"error"};
-  try {
-    const auth = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=pkce", {
-      ...opts, method:"POST", signal:AbortSignal.any([signal,AbortSignal.timeout(12000)]),
-      headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"}, body:JSON.stringify(credentials),
-    });
-    if (!auth.ok) throw Error();
-    const data = await auth.json();
-    if (mine !== revision) return;
-    if (!data.access_token || !Number.isFinite(data.expires_in) || data.expires_in<=0) throw Error();
-    session = data.access_token;
-    expire = setTimeout(() => endSession("Tu sesión venció. "+choose), data.expires_in * 1000);
-    const response = await fetch(SUPABASE_URL + "/functions/v1/la-colorada-pedidos-web?vista=metricas", {
-      ...opts, signal:AbortSignal.any([signal,AbortSignal.timeout(15000)]),
-      headers:{Authorization:"Bearer "+session},
-    });
-    if (mine !== revision) return;
-    if (response.status===403) return endSession("Esta cuenta no tiene acceso a las métricas de la Central.");
-    if (!response.ok) throw Error();
-    const stats = await response.json();
-    if (mine !== revision) return;
-    if (!validDays(stats.days)) throw Error();
-    cartDays = stats.days;
-    const today = cartDays[0].dia;
-    $("manual").hidden = $("connect").hidden = true;
-    $("exit").hidden = false;
-    showPeriods(windows(today));
-    const stamp = new Intl.DateTimeFormat("es-AR",{
-      timeZone:"America/Argentina/Buenos_Aires",dateStyle:"short",timeStyle:"short",
-    }).format(new Date());
-    const base = "Central · "+stamp+" (Argentina). ";
-    if (!googleReports) {
-      $("metrics-status").textContent = base+"Solo carritos. Analytics y Search Console sin consultar.";
-      return;
+function renderVisits(current, prior, weekly) {
+  const g=current.ga4, old=prior.ga4, s=current.gsc, previousSeo=prior.gsc;
+  $('week-web').hidden = g?.sessions == null;
+  $('deep').hidden = weekly || (g?.sessions == null && !s);
+  $('search-section').hidden = !s;
+  $('period-hint').hidden = !weekly || g?.sessions == null;
+  for (const detail of document.querySelectorAll('#deep details')) detail.hidden = g?.sessions == null;
+  if (g?.sessions != null) {
+    cards('week-kpis',[
+      ['Usuarios',g.totalUsers,'Usuarios totales',null,old?.totalUsers],
+      ['Sesiones',g.sessions,'Visitas a la web',null,old?.sessions],
+      ['Sesiones con WhatsApp',g.contactSessions,'Al menos un clic',null,old?.contactSessions],
+      ['Tasa de contacto',rate(g.contactSessions,g.sessions),'Con clic / sesiones','pct',rate(old?.contactSessions,old?.sessions)],
+    ]);
+    bars('week-channels',current.channels?.map(r=>({...r,label:channelLabels.get(r.label)??r.label})),'sessions');
+    table('week-events',[
+      ['Páginas vistas','pageViews'],['Sesiones con interacción','engagedSessions'],['Clics a WhatsApp','whatsappClicks'],
+      ['Clics al teléfono','phoneClicks'],['Cómo llegar','directionsClicks'],['Desde el blog','blogClicks'],
+      ['Promos agregadas','promoAdds'],
+    ].map(([title,key])=>[title,fmt(g[key]),fmt(old?.[key])]),3);
+    if (!weekly) {
+      bars('devices',current.devices,'sessions');
+      bars('pages',current.pages,'pageViews');
+      table('campaigns',Object.entries(CAMPAIGNS).map(([id,label])=>{
+        const m=current.campaigns?.find(x=>x.id===id)?.metrics;
+        return [label,...['sessions','flyerVisits','promoAdds','whatsappClicks'].map(k=>fmt(value(m,k)))];
+      }),5);
+      renderGeo(current);
     }
-    $("metrics-status").textContent = base+"Actualizando Analytics y Search Console…";
+  }
+  if (s) cards('seo',[
+    ['Impresiones',s.impressions,'Apariciones',null,previousSeo?.impressions],
+    ['Clics',s.clicks,'Visitas desde Google',null,previousSeo?.clicks],
+    ['CTR',s.ctr,'Clics / impresiones','pct',previousSeo?.ctr],
+    ['Posición media',s.position,'Menor es mejor',null,previousSeo?.position],
+  ]);
+}
+
+export function mountMetrics(root, {session, onUnauthorized, onStatus, openHistory, authorize}) {
+  root.innerHTML = '<div class="metrics-page">'+template+'</div>';
+  const controller = new AbortController();
+  const {signal} = controller;
+  const buttons = root.querySelectorAll('[data-period]');
+  let choice = session.period ?? 'week';
+  let running = false, checked = 0, cartDays, today, current, report, timer;
+
+  function selectPeriod() {
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.period === choice));
+    if (!today) return;
+    const weekly = choice === 'week';
+    const list = weekly ? report?.weeks ?? closedWeeks(today) : report?.periods ?? windows(today);
+    current = weekly ? list[0] : list.find(p => days(p) === Number(choice));
+    const prior = previous(list, current);
+    $('week-range').textContent = rangeLabel(current.from,current.to);
+    $('week-compare').textContent = 'Comparación con '+rangeLabel(prior.from,prior.to)+
+      (weekly ? ' · De lunes a domingo. Google puede seguir procesando los últimos días.' :
+        ' · Corte de hace 3 días por la demora de Google.');
+    $('cart-today').textContent = fmt(cartDays[0].carritos);
+    renderCarts(cartSummary(cartDays,current),cartSummary(cartDays,prior));
+    renderVisits(current,prior,weekly);
+    if (!$('deep').hidden) {
+      if (current.ga4?.sessions == null) $('trend-metric').value = 'clicks';
+      renderTrend(current);
+    }
+    $('loaded').hidden = false;
+  }
+  for (const button of buttons) button.onclick = () => {
+    session.period = choice = button.dataset.period;
+    selectPeriod();
+  };
+  $('trend-metric').onchange = () => renderTrend(current);
+  $('map-region').onchange = () => renderGeo(current);
+  $('authorize').onclick = authorize;
+  $('today-history').onclick = () => openHistory({from:today, to:today});
+  $('cart-detail').onclick = () => openHistory({from:current.from,to:current.to});
+  selectPeriod();
+
+  function sources() {
+    $('authorize').hidden = !!session.google && report?.ga !== 'sin permiso' && report?.search !== 'sin permiso';
+    $('source-state').textContent = !session.google ? 'Carritos actualizados. Para ver también las visitas, ingresá con acceso de lectura a Google.' :
+      report ? 'Analytics · '+report.ga+'   /   Search Console · '+report.search+
+        '   /   '+clock.format(new Date(session.googleReport.checked))+' h' :
+      'Consultando Analytics y Search Console…';
+  }
+  async function refresh() {
+    if (running || signal.aborted) return;
+    running = true;
+    if (!today) onStatus('Consultando la Central…');
     try {
-      const result = await loadGoogle(data.provider_token, today, signal);
-      if (mine !== revision) return;
-      const chosen = periods[$("period").selectedIndex];
-      weeklyReports = result.weeks;
-      showPeriods(result.periods);
-      $("period").selectedIndex = Math.max(0, periods.findIndex(p => p.from === chosen?.from && p.to === chosen?.to));
-      render();
-      $("metrics-status").textContent = base+"Analytics · "+result.ga+". Search Console · "+result.search+".";
+      const response = await fetch(api, {
+        headers:{ Authorization:'Bearer '+session.token }, cache:'no-store', redirect:'error', credentials:'omit',
+        signal:AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+      });
+      if (signal.aborted) return;
+      if ([401,403].includes(response.status)) {
+        destroy();
+        root.replaceChildren();
+        onStatus('');
+        delete session.googleReport;
+        onUnauthorized(response.status);
+        return;
+      }
+      if (!response.ok) throw Error();
+      const stats = await response.json();
+      if (signal.aborted) return;
+      if (!validDays(stats.days)) throw Error();
+      const changed = JSON.stringify(stats.days) !== JSON.stringify(cartDays);
+      cartDays = stats.days;
+      today = cartDays[0].dia;
+      checked = Date.now();
+      $('metric-error').hidden = true;
+      onStatus('Central · '+clock.format(new Date(checked))+' h · Argentina');
+      const cache = session.googleReport;
+      report = cache?.today === today ? cache.result : null;
+      if (changed) {
+        selectPeriod();
+        sources();
+      }
+      if (!session.google || (report && checked-cache.checked < 20*minute)) return;
+      try {
+        const result = await loadGoogle(session.google,today,signal);
+        if (signal.aborted) return;
+        session.googleReport = {today,result,checked:Date.now()};
+        report = result;
+        selectPeriod();
+        sources();
+      } catch {
+        if (signal.aborted) return;
+        $('source-state').textContent = 'Google no se pudo actualizar. Los carritos siguen disponibles.';
+      }
     } catch {
-      if (mine===revision) $("metrics-status").textContent = base+"No pudimos validar el informe de Google.";
+      if (signal.aborted) return;
+      if (!today) onStatus('');
+      $('metric-error').hidden = false;
+      $('metric-error').textContent = 'La Central no se pudo actualizar. Se reintentará automáticamente.';
+    } finally {
+      running = false;
     }
-  } catch {
-    if (mine===revision) endSession("No pudimos verificar tu acceso o actualizar la Central. Volvé a ingresar.");
   }
-}
-$("exit").addEventListener("click",()=>{
-  const active = session;
-  endSession(choose);
-  if (active) fetch(SUPABASE_URL+"/auth/v1/logout?scope=local",{
-    method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+active},redirect:"error",
-  }).catch(()=>{});
-});
-$("open-google").addEventListener("click",()=>connect("metrics"));
-$("only-carts").addEventListener("click",()=>connect("carts"));
-if (published) {
-  $("connect").hidden = false;
-  $("metrics-status").textContent = choose;
-  const url = new URL(location.href);
-  if (url.search || url.hash) history.replaceState(null, "", url.pathname);
-  if (url.searchParams.has("code") || url.searchParams.has("error") || url.searchParams.has("error_code") || url.hash) {
-    try {
-      const pending = takeGoogleCode(url, sessionStorage);
-      if (pending) update(pending);
-      else endSession("No se completó el ingreso. "+choose);
-    } catch { endSession("Volvé a entrar en esta misma pestaña."); }
+  const visibleRefresh = () => {
+    if (!document.hidden && Date.now()-checked >= minute-500) refresh();
+  };
+  function destroy() {
+    controller.abort();
+    clearInterval(timer);
   }
-} else {
-  $("metrics-status").textContent = "Vista previa sin consultas a datos reales. Podés importar un informe de prueba.";
+  document.addEventListener('visibilitychange',visibleRefresh,{signal});
+  timer = setInterval(() => { if (!document.hidden) refresh(); },minute);
+  refresh();
+  return {destroy,refresh};
 }
-window.addEventListener("pagehide",()=>endSession(published?choose:"Vista previa sin conexión."));

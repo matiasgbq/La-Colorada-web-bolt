@@ -60,6 +60,14 @@ try {
   assert.equal(earlier.kind, 'web');
   assert.equal(earlier.match, 'same');
   const saved = [];
+  const rangeCalls = [];
+  const qaId = '6db664bf-74ea-440e-a355-9ef30e9597ed';
+  const rows = Array.from({ length: 501 }, (_, i) => ({
+    id: '1234abcd-1234-4567-b123-' + String(i).padStart(12,'0'),
+    creado_en: new Date(Date.parse('2026-12-21T14:00:00Z') - i * 1000).toISOString(),
+    items: [], total: 1000, ...prior,
+  }));
+  let rangeSize = 501, rangeFailure = '';
   const upstream = async (url, init) => {
     calls.push(url);
     if (url === web + '/catalogo.json') {
@@ -89,6 +97,15 @@ try {
       grantedRole = p_google_email === google.identity_data.email ? 'administrador' : role;
       return Response.json(grantedRole);
     }
+    if (url.includes('/rpc/lc_historial_carritos_rango?') || url.includes('&dia=gte.')) {
+      const { pathname, searchParams } = new URL(url);
+      rangeCalls.push({ pathname, searchParams, init, grantedRole });
+      const start = Number(searchParams.get('offset'));
+      const entries = rows.slice(start, Math.min(start + 500, rangeSize));
+      const bounds = entries.length ? start + '-' + (start + entries.length - 1) : '*';
+      const range = rangeFailure || bounds + '/' + rangeSize;
+      return Response.json(entries, { headers: { 'Content-Range': range } });
+    }
     if (url.includes('/rpc/lc_historial_carritos_web?')) {
       assert.equal(grantedRole, 'administrador');
       assert.deepEqual(JSON.parse(init.body), { p_dia: '2026-12-17' });
@@ -115,6 +132,11 @@ try {
   }
   const post = data => request(web, 'POST', data);
   const read = () => request(central, 'GET', undefined, true);
+  const period = 'desde=2026-12-17&hasta=2026-12-21';
+  const history = (query = period, signed = true) => handle(new Request('https://api.invalid/?' + query, {
+    headers: { Origin: central, ...(signed ? { Authorization: 'Bearer test-user' } : {}) },
+  }));
+  assert.equal((await history(period, false)).status, 401);
   const summary = (signed = true) => handle(new Request('https://api.invalid/?vista=metricas', {
     headers: { Origin: central, ...(signed ? { Authorization: 'Bearer test-user' } : {}) },
   }));
@@ -154,7 +176,46 @@ try {
   assert.equal(calls.filter(url => url.includes('/rpc/')).length, 3);
   role = null;
   assert.equal((await read()).status, 403);
+  assert.equal((await history()).status, 403);
   role = 'operador';
+  for (const invalid of [
+    'desde=2026-12-17', 'hasta=2026-12-21', 'desde=2026-02-29&hasta=2026-03-02',
+    'desde=2026-02-30&hasta=2026-03-02', 'desde=2026-01-01&hasta=2027-01-02',
+    'desde=2026-12-21&hasta=2026-12-17', 'desde=2026-12-17%26or%3D&hasta=2026-12-21',
+    ...['&desde=2026-12-21','&hasta=2026-12-22','&dia=2026-12-18','&offset=-1',
+      '&offset=10.5','&offset=0&offset=500','&offset=1e9','&offset=99999999999'].map(q => period + q),
+  ]) assert.equal((await history(invalid)).status, 400);
+  assert.equal(rangeCalls.length, 0);
+  const firstPage = await (await history(period + '&admin=true&celular=buscar')).json();
+  assert.equal(firstPage.admin, false);
+  assert.equal(firstPage.total, 501);
+  assert.equal(firstPage.nextOffset, 500);
+  assert.equal(firstPage.orders.length, 500);
+  assert.ok(firstPage.orders.every(row => Object.keys(row).sort().join(',') === 'creado_en,id,items,total'));
+  const secondPage = await (await history(period + '&offset=500')).json();
+  assert.equal(secondPage.orders.length, 1);
+  assert.equal(secondPage.orders[0].id, rows[500].id);
+  assert.equal(secondPage.nextOffset, null);
+  assert.equal(rangeCalls.length, 2);
+  for (const [n, { pathname, searchParams, init }] of rangeCalls.entries()) {
+    assert.equal(pathname, '/rest/v1/lc_pedidos_web');
+    assert.deepEqual(searchParams.getAll('dia'), ['gte.2026-12-17', 'lte.2026-12-21']);
+    assert.equal(searchParams.get('select'), 'id,creado_en,items,total');
+    assert.equal(searchParams.has('celular'), false);
+    assert.equal(searchParams.has('admin'), false);
+    assert.equal(searchParams.get('offset'), String(n * 500));
+    assert.equal(init.body, undefined);
+  }
+  rangeSize = 0;
+  assert.deepEqual(await (await history('desde=2026-12-20&hasta=2026-12-20')).json(),
+    { admin: false, orders: [], total: 0, nextOffset: null });
+  assert.equal((await history('desde=2026-01-01&hasta=2027-01-01')).status, 200);
+  rangeSize = 1;
+  for (const bad of ['0-0/2', '0-0/*', '1-1/1', '*/0']) {
+    rangeFailure = bad;
+    assert.equal((await history()).status, 503);
+  }
+  rangeFailure = '';
   assert.equal((await summary()).status, 403);
   assert.deepEqual(await (await read()).json(), { admin: false, orders: [{ id }] });
   assert.ok(!calls.some(url => url.includes('lc_historial_carritos_web')));
@@ -162,6 +223,17 @@ try {
   assert.equal((await read()).status, 503);
   role = 'administrador';
   assert.deepEqual(await (await read()).json(), { admin: true, orders: [prior] });
+  assert.deepEqual(await (await history()).json(), { admin:true, orders:[rows[0]], total:1, nextOffset:null });
+  const rangedAdmin = rangeCalls.at(-1);
+  assert.equal(rangedAdmin.pathname, '/rest/v1/rpc/lc_historial_carritos_rango');
+  assert.equal(rangedAdmin.init.method,'POST');
+  assert.deepEqual(JSON.parse(rangedAdmin.init.body), {p_desde:'2026-12-17',p_hasta:'2026-12-21'});
+  for (const { searchParams, init } of rangeCalls) {
+    assert.equal(searchParams.get('id'), 'neq.' + qaId);
+    assert.equal(searchParams.get('order'), 'creado_en.desc,id.desc');
+    assert.equal(searchParams.get('limit'), '500');
+    assert.equal(init.headers.Prefer, 'count=exact');
+  }
   role = null;
   const email = google.identity_data.email;
   for (const unsafe of [
@@ -203,4 +275,4 @@ try {
 } finally {
   globalThis.fetch = originalFetch;
 }
-console.log('OK: historial web, precios, celular, CRM, comparación de domicilio, privacidad y permisos.');
+console.log('OK: historial por día y rango, paginación, precios, celular, CRM, comparación de domicilio, privacidad y permisos.');

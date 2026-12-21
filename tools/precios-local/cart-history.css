@@ -1,0 +1,144 @@
+.ch-history {
+  --ch-ink:#302120;
+  --ch-red:#772324;
+  --ch-soft:#f8f4ee;
+  --ch-line:#e6dbd2;
+  --ch-muted:#6b5751;
+  container:cart-history / inline-size;
+  color:var(--ch-ink);
+  font-variant-numeric:tabular-nums;
+  line-height:1.4;
+  min-width:0;
+}
+.ch-history [hidden] { display:none !important }
+.ch-history *, .ch-history *::before, .ch-history *::after { box-sizing:border-box }
+.ch-history .ch-period, .ch-history .ch-toolbar, .ch-history .ch-head {
+  display:flex;
+  flex-wrap:wrap;
+  gap:.75rem;
+  align-items:center;
+}
+.ch-history .ch-period { justify-content:space-between; align-items:end; padding-top:.4rem }
+.ch-history .ch-presets { display:flex; flex-wrap:wrap; gap:.35rem }
+.ch-history button {
+  background:#fff;
+  color:var(--ch-red);
+  padding:.55rem .8rem;
+  border:1px solid #dabfb7;
+  border-radius:.6rem;
+  min-height:44px;
+  font:inherit;
+  font-size:.9rem;
+  font-weight:650;
+  cursor:pointer;
+}
+.ch-history button:hover { background:var(--ch-soft) }
+.ch-history button[aria-pressed="true"] { background:var(--ch-red); color:white; border-color:var(--ch-red) }
+.ch-history .ch-dates { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; min-width:0 }
+.ch-history .ch-period label, .ch-history .ch-toolbar label {
+  display:grid;
+  grid-column:auto;
+  font-size:.86rem;
+  font-weight:650;
+  gap:.24rem;
+  min-width:0;
+  margin:0;
+}
+.ch-history .ch-period input, .ch-history .ch-toolbar input, .ch-history .ch-toolbar select {
+  appearance:none;
+  font:400 1rem/1.3 system-ui,sans-serif;
+  min-height:44px;
+  border:1px solid #bbaaa2;
+  border-radius:.52rem;
+  padding:.5rem .65rem;
+  min-width:0;
+  width:100%;
+  color:var(--ch-ink);
+  background:#fff;
+}
+.ch-history .ch-toolbar select { appearance:auto }
+.ch-history .ch-status, .ch-history .ch-results, .ch-history .ch-note {
+  color:var(--ch-muted);
+  font-size:.86rem;
+  margin-block:.65rem;
+  overflow-wrap:anywhere;
+}
+.ch-history .ch-status { min-height:1.2rem }
+.ch-history .ch-results:empty { margin:0 }
+.ch-history .ch-totals { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.65rem }
+.ch-history .ch-totals div {
+  display:flex;
+  flex-direction:column;
+  gap:.25rem;
+  padding:.95rem 1rem;
+  background:var(--ch-soft);
+  border:1px solid var(--ch-line);
+  border-radius:.8rem;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.ch-history .ch-totals div:first-child { background:var(--ch-red); border-color:var(--ch-red); color:white }
+.ch-history .ch-totals b { font-size:.92rem; font-weight:650 }
+.ch-history .ch-totals strong { font-size:clamp(1.45rem,2.5cqi,2rem); letter-spacing:-.025em }
+.ch-history .ch-totals small { color:inherit; font-size:.8rem }
+.ch-history .ch-totals div:first-child small { color:#ffede6 }
+.ch-history .ch-toolbar { margin-top:1.3rem; padding-top:1rem; align-items:end; border-top:1px solid var(--ch-line) }
+.ch-history .ch-toolbar h3 { flex:1 1 auto; margin:0 0 .45rem; font-size:1.2rem }
+.ch-history .ch-toolbar label { flex:0 1 16rem }
+.ch-history .ch-list h4 { margin:1rem 0 .25rem; font-size:.96rem; color:var(--ch-muted); font-weight:650 }
+.ch-history .ch-list h4::first-letter { text-transform:uppercase }
+.ch-history .ch-cart, .ch-history .ch-empty {
+  background:#fff;
+  padding:.9rem 1rem;
+  border:1px solid var(--ch-line);
+  border-radius:.75rem;
+  margin:.45rem 0;
+  overflow-wrap:anywhere;
+}
+.ch-history .ch-head { gap:.45rem .8rem }
+.ch-history .ch-head time { font-size:.95rem; color:var(--ch-muted) }
+.ch-history .ch-head strong { font-size:1.02rem }
+.ch-history .ch-head .ch-amount { margin-left:auto; color:var(--ch-red); font-size:1.08rem }
+.ch-history .ch-tag {
+  display:inline-block;
+  background:#f6efe8;
+  border-radius:.4rem;
+  padding:.24rem .5rem;
+  color:#624d44;
+  font-size:.8rem;
+  font-weight:650;
+}
+.ch-history .ch-tag.ch-same { background:#e5f2eb; color:#164b36 }
+.ch-history .ch-tag.ch-different { background:#ffefcd; color:#713c06 }
+.ch-history .ch-cart ul { font-size:.95rem; padding-left:1.25rem; margin:.6rem 0 0; line-height:1.5 }
+.ch-history .ch-cart details { margin-top:.7rem; padding:0; border-top:1px solid #eee7e0 }
+.ch-history .ch-cart summary { min-height:44px; align-content:center; color:var(--ch-red); font-size:.93rem; line-height:1.4; font-weight:650; padding:.45rem 0; cursor:pointer }
+.ch-history .ch-cart summary .ch-tag { margin-left:.65rem }
+.ch-history .ch-cart details p { font-size:.91rem; margin:.4rem 0 }
+.ch-history .ch-more { margin-block:.5rem }
+.ch-history :focus-visible { outline:3px solid #255782; outline-offset:2px }
+@container cart-history (max-width:50rem) {
+  .ch-history .ch-period, .ch-history .ch-toolbar { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem }
+  .ch-history .ch-presets, .ch-history .ch-dates, .ch-history .ch-toolbar h3 { grid-column:1/-1 }
+  .ch-history .ch-presets { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)) }
+  .ch-history .ch-presets button { padding-inline:.3rem }
+  .ch-history .ch-totals { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .ch-history .ch-toolbar label:has(input):nth-last-child(2):has(+ [hidden]) { grid-column:1/-1 }
+}
+@container cart-history (max-width:33rem) {
+  .ch-history .ch-presets { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .ch-history .ch-totals div, .ch-history .ch-cart { padding:.7rem }
+  .ch-history .ch-totals, .ch-history .ch-dates { gap:.44rem }
+  .ch-history .ch-totals b { font-size:.85rem }
+  .ch-history .ch-totals strong { font-size:clamp(1.05rem,5cqi,1.5rem) }
+  .ch-history .ch-totals div:last-child strong { font-size:clamp(.94rem,4.65cqi,1.45rem) }
+  .ch-history .ch-toolbar label { grid-column:1/-1 }
+  .ch-history .ch-period input { padding-inline:.28rem }
+  .ch-history .ch-head .ch-tag { order:1; margin-right:auto }
+  .ch-history .ch-cart summary .ch-tag { display:block; margin:.4rem 0 0; width:fit-content }
+}
+@container cart-history (max-width:20.5rem) {
+  .ch-history .ch-dates { grid-template-columns:minmax(0,1fr) }
+  .ch-history .ch-totals div { padding:.6rem }
+  .ch-history .ch-presets button { font-size:.8rem }
+}

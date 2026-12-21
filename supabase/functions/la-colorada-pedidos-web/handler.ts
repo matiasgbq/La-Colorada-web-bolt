@@ -6,6 +6,21 @@ const central = 'https://la-colorada-precios-local.vercel.app';
 const catalogUrl = web[0] + '/catalogo.json';
 const fields = 'id,creado_en,items,total';
 const maxBytes = 16384;
+const pageSize = 500;
+const qaId = '6db664bf-74ea-440e-a355-9ef30e9597ed'; // Controlled capture documented in #161.
+
+function validDate(value: string | null): value is string {
+  return !!value && /^[1-9]\d{3}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+}
+
+function historyRange(query: URLSearchParams) {
+  const from = query.get('desde'), to = query.get('hasta'), raw = query.get('offset') ?? '0';
+  if (query.has('dia') || query.getAll('desde').length !== 1 || query.getAll('hasta').length !== 1 ||
+      query.getAll('offset').length > 1 || !validDate(from) || !validDate(to) || from > to ||
+      Date.parse(to) - Date.parse(from) >= 366 * 86400000 || !/^(0|[1-9]\d{0,8})$/.test(raw)) return null;
+  return { from, to, offset: Number(raw) };
+}
 
 async function limitedJson(request: Request) {
   const reader = request.body?.getReader();
@@ -100,13 +115,36 @@ export function createHandler({ url, service, anon }: Settings, send = fetch) {
         return result(200, { days: days.map(({ dia, carritos, importe, unidades, con_celular }) =>
           ({ dia, carritos, importe, unidades, con_celular })) });
       }
-      const day = query.get('dia');
-      if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return result(400);
-
       // Only a verified administrator can see phone numbers, addresses or CRM matches.
       // Never accept a phone lookup or a role from the caller.
       const headers = { Prefer: 'count=exact' };
       const admin = role === 'administrador';
+      if (query.has('desde') || query.has('hasta') || query.has('offset')) {
+        const range = historyRange(query);
+        if (!range) return result(400);
+        const { from, to, offset } = range;
+        // Apply the same QA filter before counting or paginating for both roles.
+        const page = 'id=neq.' + qaId + '&order=creado_en.desc,id.desc&limit=' + pageSize + '&offset=' + offset;
+        const list = admin
+          ? await call('/rest/v1/rpc/lc_historial_carritos_rango?' + page, {
+            method: 'POST', headers, body: JSON.stringify({ p_desde: from, p_hasta: to }),
+          })
+          : await call('/rest/v1/lc_pedidos_web?select=' + fields + '&dia=gte.' + from + '&dia=lte.' + to +
+            '&' + page, { headers });
+        if (!list.ok) return result(503);
+        const rows = await list.json();
+        const contentRange = list.headers.get('content-range');
+        const total = Number(contentRange?.split('/')[1]);
+        if (!Array.isArray(rows) || !Number.isSafeInteger(total) || total < 0 ||
+            rows.length !== Math.min(pageSize, total - offset)) return result(503);
+        const end = offset + rows.length;
+        const bounds = rows.length ? offset + '-' + (end - 1) : '*';
+        if (contentRange !== bounds + '/' + total) return result(503);
+        const orders = admin ? rows : rows.map(({ id, creado_en, items, total }) => ({ id, creado_en, items, total }));
+        return result(200, { admin, orders, total, nextOffset: end < total ? end : null });
+      }
+      const day = query.get('dia');
+      if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return result(400);
       const list = admin
         ? await call('/rest/v1/rpc/lc_historial_carritos_web?limit=501', {
           method: 'POST', headers, body: JSON.stringify({ p_dia: day }),
