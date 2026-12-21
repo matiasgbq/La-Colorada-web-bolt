@@ -94,10 +94,11 @@ try {
       assert.deepEqual(JSON.parse(init.body), { p_dia: '2026-12-17' });
       return Response.json([prior], { headers: { 'Content-Range': '0-0/1' } });
     }
-    if (url.endsWith('/rpc/lc_metricas_carritos_web')) {
+    if (url.endsWith('/rpc/lc_resumen_carritos_web')) {
       assert.equal(grantedRole,'administrador');
       assert.equal(init.body, '{}');
-      return Response.json([{ dia:'2026-12-17', carritos:1, celular:'filtrar' }]);
+      return Response.json([{ dia:'2026-12-17', carritos:2, importe:31000, unidades:3,
+        con_celular:1, celular:'filtrar', direccion:'filtrar', items:[], id }]);
     }
     assert.ok(url.includes('/lc_pedidos_web?select=id,creado_en,items,total&'));
     assert.equal(grantedRole, 'operador');
@@ -178,7 +179,8 @@ try {
     assert.equal((await read()).status, 403);
   }
   account = { email: email.toUpperCase(), identities: [google] };
-  assert.deepEqual(await (await summary()).json(),{ days: [{ dia:'2026-12-17', carritos:1 }] });
+  assert.deepEqual(await (await summary()).json(),{ days: [{ dia:'2026-12-17', carritos:2,
+    importe:31000, unidades:3, con_celular:1 }] });
   assert.deepEqual(await (await read()).json(), { admin: true, orders: [prior] });
   assert.equal((await patch(review)).status, 405);
   assert.ok(!calls.some(url => url.includes('la_colorada_pedidos') || url.includes('la_colorada_pedido_')));
