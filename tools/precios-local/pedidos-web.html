@@ -5,55 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://gwvaixuymtctmzrfoewl.supabase.co; form-action 'none'; base-uri 'none'">
-  <title>Historial web · La Colorada</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://gwvaixuymtctmzrfoewl.supabase.co https://analyticsdata.googleapis.com https://www.googleapis.com; style-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+  <title>Historial | La Colorada</title>
   <link rel="stylesheet" href="/style.css">
-  <link rel="stylesheet" href="/pedidos-web.css">
+  <link rel="stylesheet" href="/central-nav.css">
+  <link rel="stylesheet" href="/cart-history.css">
+  <link rel="stylesheet" href="/local-history.css">
+  <link rel="stylesheet" href="/metricas.css">
   <script src="/central-public.js" defer></script>
-  <script type="module" src="/pedidos-web.js"></script>
+  <script type="module" src="/central-panel.js"></script>
 </head>
 <body>
-  <main>
-    <header>
-      <div class="bar">
-        <a href="/">← Central de pedidos</a>
-        <button type="button" class="secondary" id="logout" hidden>Cerrar sesión</button>
-      </div>
-      <p class="brand">LA COLORADA <span>· PILOTO</span></p>
-      <h1>Historial web</h1>
-      <p>Cada carrito se registra al tocar <strong>Enviar por WhatsApp</strong>.
-        La recepción y la confirmación del pedido siguen por WhatsApp.</p>
+  <main class="lc-panel">
+    <header class="lc-header">
+      <div><p class="brand">LA COLORADA</p><h1 id="page-title">Historial</h1></div>
+      <nav class="central-nav" aria-label="Central de pedidos">
+      <a href="/#active-orders-title" data-page="orders">En curso</a>
+      <a href="/#lookup" data-page="new">Nuevo pedido</a>
+      <a href="/pedidos-web.html#local" data-page="local">Historial</a>
+      <a href="/metricas.html" data-page="metrics">Métricas web</a>
+      <a href="/cocina.html" data-page="kitchen">Cocina</a>
+    </nav>
     </header>
-    <section id="access" aria-labelledby="access-title">
-      <h2 id="access-title">Acceso del equipo</h2>
-      <p>Elegí la cuenta que usás en La Colorada.</p>
-      <button id="google" type="button" disabled>Continuar con Google</button>
-      <details id="alternative">
-        <summary>Usar correo y contraseña</summary>
-        <form id="login" method="post">
-          <label>Correo electrónico<input id="email" autocomplete="username" type="email" required></label>
-          <label>Contraseña<input id="password" autocomplete="current-password" type="password" required></label>
-          <button id="enter" disabled>Ver historial web</button>
-        </form>
-      </details>
-    </section>
-    <p id="message" role="status"></p>
-    <div id="inbox" hidden>
-      <div class="bar filters">
-        <label>Día del clic en Argentina<input type="date" id="day" required></label>
-        <label>Buscar<input type="search" id="find" placeholder="Referencia web" autocomplete="off" maxlength="20"></label>
-        <label id="filter-label" hidden>Antecedentes<select id="filter">
-          <option value="">Todos</option><option value="delivered">Con entregas previas</option>
-          <option value="same">Misma dirección</option><option value="different">Dirección diferente</option>
-          <option value="web">Solo carritos web previos</option><option value="shared">Número compartido</option>
-        </select></label>
-        <button id="refresh-web" type="button">Actualizar</button>
-      </div>
-      <div id="summary"></div>
-      <p id="definition" hidden>Los antecedentes se comparan por celular. Una coincidencia de número o dirección no identifica a la persona ni confirma una venta.</p>
-      <div class="bar"><h2>Carritos del día</h2><small id="updated"></small></div>
-      <div id="cards"></div>
-    </div>
+    <div id="panel"><p role="status">Abriendo la Central…</p></div>
   </main>
 </body>
 </html>

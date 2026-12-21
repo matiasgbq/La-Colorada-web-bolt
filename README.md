@@ -32,15 +32,15 @@ Desde el 18/11/2026, el personal del local usa [Precios y pedido de mostrador](h
 - La lista consulta el [catálogo publicado](https://lacoloradacocina.com.ar/catalogo.json) al abrir, al volver a la pestaña, cada cinco minutos mientras esté visible y al pulsar **Actualizar precios**. Los cambios de precio se hacen en el catálogo.
 - El proyecto separado de Vercel `la-colorada-precios-local` despliega desde `main` con raíz `tools/precios-local`. Después de publicar, verificar que abra la lista, que se puedan agregar platos y que `/api/catalog` entregue datos.
 
-### Historial web (piloto #161, parte de #29)
+### Historial de la Central (#29 y #161)
 
-[Historial web del equipo](https://la-colorada-precios-local.vercel.app/pedidos-web.html) · Acceso por Google o correo y contraseña para cuentas habilitadas (#163). El permiso de administración del historial da lectura completa de los carritos y sus antecedentes.
+El [Historial](https://la-colorada-precios-local.vercel.app/pedidos-web.html#local) reúne **Pedidos del local** y [Carritos web](https://la-colorada-precios-local.vercel.app/pedidos-web.html). Los carritos abren en los últimos siete días y se pueden consultar entre dos fechas. Acceso por Google o correo y contraseña para cuentas habilitadas (#163).
 
-Al elegir **Enviar por WhatsApp**, el carrito se registra en el historial privado de la Central, separado de pedidos, ventas y cocina. El celular es opcional. Administración puede ver coincidencias por número y comparar la dirección con pedidos anteriores vinculados. WhatsApp sigue siendo el canal de recepción y confirmación. La captura queda apagada por defecto. Ver [operación y activación del piloto](documentation/tablero-interno.md#historial-web).
+La web registra el carrito al tocar **Enviar por WhatsApp**. Administración puede consultar celulares distintos, números faltantes y antecedentes. Un registro representa un intento de pedido. WhatsApp sigue siendo el canal de recepción y confirmación. El historial no genera tareas de cocina ni de revisión. Ver [operación y activación del piloto](documentation/tablero-interno.md#historial-web).
 
 ### Métricas web (#147)
 
-En [Métricas web](https://la-colorada-precios-local.vercel.app/metricas.html), **Entrar y actualizar con Google** consulta GA4, Search Console y carritos al iniciar sesión. **Ver solo carritos con Google** omite los permisos de informes. La vista **La Colorada Cocina Analytics** compara la última semana de lunes a domingo con la anterior. Incluye carritos, unidades, valor de los carritos y cobertura. El detalle de 7 y 28 días y la importación local siguen disponibles. Ver [operación del tablero](documentation/tablero-interno.md) y [fuentes y permisos](documentation/analytics.md).
+[Métricas web](https://la-colorada-precios-local.vercel.app/metricas.html) carga automáticamente los datos de la Central y consulta Analytics y Search Console al ingresar con Google. Se puede comparar la semana pasada con la anterior, elegir 7 o 28 días y abrir los carritos de las mismas fechas. La sesión se mantiene en memoria al pasar entre Historial y Métricas. Ver [operación del tablero](documentation/tablero-interno.md) y [fuentes y permisos](documentation/analytics.md).
 
 ### Visión de evolución del panel interno
 

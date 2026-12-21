@@ -1,0 +1,8 @@
+.local-history label { display: grid; gap: .4rem; font-size: .9rem; }
+.local-history input { width: 100%; min-height: 44px; font-size: 1rem; }
+.local-history p[role="status"] { margin: .75rem 0 0; padding: 0; font-size: .86rem; color: #625653; }
+.local-history .history-row-main { flex-wrap: wrap; gap: .3rem .8rem; }
+.local-history .history-row-main strong { overflow-wrap: anywhere; }
+.local-history .history-row-right { flex-wrap: wrap; }
+.local-history .history-row-right strong { font-variant-numeric: tabular-nums; }
+.local-history .history-timeline { white-space: normal; line-height: 1.55; }

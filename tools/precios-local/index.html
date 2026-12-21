@@ -4,17 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Precios del local | La Colorada</title>
+  <title>Central de pedidos | La Colorada</title>
   <link rel="stylesheet" href="/style.css?v=20261207-compact">
   <script src="/central-public.js" defer></script>
-  <script src="/prices.js?v=20261217" defer></script>
+  <link rel="stylesheet" href="/central-nav.css">
+  <script src="/prices.js?v=20261221" defer></script>
+  <script type="module" src="/home-nav.js"></script>
 </head>
 <body>
   <main>
-    <header><p class="brand">LA COLORADA</p><h1>Central de pedidos</h1>
-    <p>Precios, alta, seguimiento e historial operativo.</p>
-    <nav class="ops-nav"><a href="#active-orders-title">Pedidos en curso</a><a href="#lookup">Nuevo pedido</a><a href="/pedidos-web.html" target="_blank" rel="noopener" title="Abrir en otra pestaña">Historial web ↗</a><a href="/cocina.html">Vista cocina</a><a href="/metricas.html">Métricas web</a><button id="toggle-history" type="button">Historial</button></nav></header>
-    <section id="history-section" class="history-section" hidden><div class="history-head"><h2>Historial de pedidos</h2><p id="history-status">Cargando…</p></div><nav class="ops-nav"><a href="/pedidos-web.html" target="_blank" rel="noopener">Ver historial de carritos web ↗</a></nav><div id="history-list" class="history-simple-list"></div></section>
+    <header class="lc-header">
+      <div><p class="brand">LA COLORADA</p><h1>Central de pedidos</h1></div>
+      <nav class="central-nav" aria-label="Central de pedidos">
+      <a href="/#active-orders-title" data-page="orders">En curso</a>
+      <a href="/#lookup" data-page="new">Nuevo pedido</a>
+      <a href="/pedidos-web.html#local" data-page="local">Historial</a>
+      <a href="/metricas.html" data-page="metrics">Métricas web</a>
+      <a href="/cocina.html" data-page="kitchen">Cocina</a>
+    </nav>
+    </header>
 
     <section class="active-orders" aria-labelledby="active-orders-title">
       <h2 id="active-orders-title">Pedidos en curso <span id="active-orders-count">· …</span></h2>
