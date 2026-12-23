@@ -230,3 +230,38 @@ for (const bad of ['dos empanadas de carne', 'seis empanadas, dos picantes', 'me
 console.log('✅ Categorías, borradores, dictado y promociones');
 assert.equal(fromSpeech('Dame dos milas napolitanas', checkedDishes), 'v1,MIL005:2');
 assert.equal(fromSpeech('Media docena de empanadas de pollo', checkedDishes), 'v1,EMP004:6');
+
+const { startDictation } = load(readFileSync('src/voice-feedback.ts', 'utf8'));
+function simulateVoice(outcome) {
+  let voice;
+  const events = [];
+  class FakeSpeech {
+    start() { voice = this; }
+    abort() { this.onerror(); this.onend(); }
+  }
+  const cancel = startDictation(FakeSpeech, {
+    listening: () => events.push('active'),
+    play: cue => events.push(cue),
+    review: input => {
+      try { quoteDraft(fromSpeech(input, checkedDishes), checkedDishes); return true; }
+      catch { return false; }
+    },
+    failed: () => events.push('error'),
+  });
+  assert.equal(voice.lang, 'es-AR');
+  assert.deepEqual(events, []);
+  if (outcome === 'denied') voice.onerror();
+  else {
+    voice.onstart();
+    if (outcome === 'cancel') cancel();
+    if (outcome !== 'silence') voice.onresult({ results: [[{ transcript: outcome }]] });
+  }
+  voice.onend();
+  return events;
+}
+assert.deepEqual(simulateVoice('una muzza'), ['active','listening','received','ready']);
+assert.deepEqual(simulateVoice('seis empanadas'), ['active','listening','received','clarify']);
+assert.deepEqual(simulateVoice('denied'), ['error','failed']);
+assert.deepEqual(simulateVoice('silence'), ['active','listening','error','failed']);
+assert.deepEqual(simulateVoice('cancel'), ['active','listening']);
+console.log('✅ Señales de dictado, aclaración, permisos, silencio y cancelación');
