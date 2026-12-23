@@ -1,3 +1,11 @@
+import { menuHref } from '../src/discovery';
+
+function categoryAction(title: string) {
+  const category = title === 'Empanadas' ? 'empanadas' : title === 'Pizzas de molde' ? 'pizzas' : null;
+  if (!category) return '';
+  const href = menuHref(category).replace('/?', '/?utm_source=blog&amp;utm_medium=internal&amp;utm_campaign=pedidos_directos&amp;');
+  return '<a class="button" href="' + href + '">Pedir ' + category + '</a>';
+}
 import { designCreditHtml } from './designCredit';
 import { SITE } from '../src/site-data';
 import { escapeHtml as e, safeJson } from './catalog';
@@ -65,7 +73,7 @@ export function buildHomeBlog() {
 }
 
 function specialties() {
-  return '<section class="wrap section" aria-labelledby="especialidades"><p class="eyebrow">Hecho para disfrutar</p><h2 id="especialidades">Descubrí nuestra cocina</h2><div class="grid">'+cards.map(c=>'<article class="tile"><img src="'+c.img+'" alt="'+e(c.img === eventsCover ? eventsAlt : c.title+' de La Colorada')+'" loading="lazy" decoding="async" width="480" height="360">'+(c.img === eventsCover ? '<p class="credit">'+imageCredit+'</p>' : '')+'<div class="body"><h3>'+e(c.title)+'</h3><p>'+e(c.copy)+'</p></div></article>').join('')+'</div><p class="section-cta">'+cta+'</p></section>';
+  return '<section class="wrap section" aria-labelledby="especialidades"><p class="eyebrow">Hecho para disfrutar</p><h2 id="especialidades">Descubrí nuestra cocina</h2><div class="grid">'+cards.map(c=>'<article class="tile"><img src="'+c.img+'" alt="'+e(c.img === eventsCover ? eventsAlt : c.title+' de La Colorada')+'" loading="lazy" decoding="async" width="480" height="360">'+(c.img === eventsCover ? '<p class="credit">'+imageCredit+'</p>' : '')+'<div class="body"><h3>'+e(c.title)+'</h3><p>'+e(c.copy)+'</p>'+categoryAction(c.title)+'</div></article>').join('')+'</div><p class="section-cta">'+cta+'</p></section>';
 }
 export function buildBlogRss() {
   return '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>La Colorada Blog</title><link>'+SITE.url+BLOG_PATH+'</link><description>Novedades de nuestra cocina y soluciones gastronómicas.</description><language>es-AR</language><atom:link href="'+SITE.url+'/blog/rss.xml" rel="self" type="application/rss+xml"/>'+BLOG_ARTICLES.map(a=>'<item><title>'+e(a.title)+'</title><link>'+SITE.url+a.path+'</link><guid isPermaLink="true">'+SITE.url+a.path+'</guid><description>'+e(a.description)+'</description><pubDate>'+new Date(a.published+'T12:00:00-03:00').toUTCString()+'</pubDate></item>').join('')+'</channel></rss>\n';

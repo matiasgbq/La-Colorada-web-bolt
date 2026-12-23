@@ -2,10 +2,11 @@ import { designCreditHtml } from './designCredit';
 import { isPublicDish } from '../src/catalog';
 import { CATEGORIES, MENU } from '../src/data';
 import { SITE } from '../src/site-data';
-import { DISCOVERY_PAGES, type DiscoveryPage } from '../src/discovery';
+import { DISCOVERY_PAGES, menuHref, type DiscoveryPage } from '../src/discovery';
 
 export const CARTA_PATH = '/carta/';
 export const CATALOG_PATH = '/catalogo.json';
+export const DRAFT_GUIDE_PATH = '/pedido-ia/';
 const absolute = (path: string) => new URL(path, `${SITE.url}/`).href;
 export const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -19,11 +20,14 @@ export function buildCatalog() {
     restaurant: { name: SITE.shortName, url: `${SITE.url}/`, menuUrl: absolute(CARTA_PATH) },
     order: {
       url: absolute('/#menu'),
+      draftGuide: DRAFT_GUIDE_PATH,
       confirmationChannel: 'WhatsApp',
       status: 'request_requires_confirmation',
       rules: [
         'Los precios se expresan en pesos argentinos.',
         'Las pizzas publicadas son grandes.',
+        'Las promos con empanadas excluyen carne cortada a cuchillo (EMP003). Elegí la cantidad exacta de gustos indicada por la promo.',
+        'Consultá con el local las pizzas de dos gustos y las opciones de berenjena o zucchini que queden por definir.',
         'Los platos con guarnición incluyen ensalada; los cambios se solicitan por WhatsApp.',
         'La ensalada para tarta es un adicional opcional ligado a una tarta, nunca un plato independiente.',
         'Disponibilidad y aceptación del pedido a confirmar con el local. El catálogo no informa stock en tiempo real.',
@@ -33,6 +37,7 @@ export function buildCatalog() {
       id: category.id,
       name: category.label,
       url: absolute(`${CARTA_PATH}#${category.id}`),
+      orderUrl: absolute(menuHref(category.id)),
       items: MENU[category.id].filter(isPublicDish).map((dish) => ({
         id: dish.id,
         code: dish.code,
@@ -51,7 +56,10 @@ export function buildCatalog() {
         available: dish.available ?? null,
         availability: dish.available === true ? 'available' : 'unknown',
         ...(dish.tag ? { label: dish.tag } : {}),
-        ...(dish.promo ? { promo: dish.promo } : {}),
+        ...(dish.promo ? { promo: {
+          ...dish.promo,
+          excludedEmpanadaCodes: dish.promo.empanadas > 0 ? ['EMP003'] : [],
+        } } : {}),
         addons: dish.saladAddon ? [{
           ...dish.saladAddon, currency: 'ARS', optional: true, requiresParent: true,
         }] : [],
@@ -77,8 +85,10 @@ export function buildMenuJsonLd(page?: DiscoveryPage) {
     name: page?.heading ?? `Carta de ${SITE.shortName}`,
     url: absolute(page?.path ?? CARTA_PATH),
     inLanguage: 'es-AR',
+    provider: { '@id': absolute('/#restaurant') },
+    mainEntityOfPage: absolute(page?.path ?? CARTA_PATH),
     hasMenuSection: catalog.categories.filter((c) => !page || page.categories.includes(c.id)).map((category) => ({
-      '@type': 'MenuSection', '@id': category.url, name: category.name,
+      '@type': 'MenuSection', '@id': absolute(`${page?.path ?? CARTA_PATH}#${category.id}`), name: category.name,
       hasMenuItem: category.items.map((item) => ({
         '@type': 'MenuItem', '@id': item.url, identifier: item.code,
         name: item.name,
@@ -86,7 +96,10 @@ export function buildMenuJsonLd(page?: DiscoveryPage) {
           `${addon.name} opcional por ARS ${addon.price}, solamente junto con esta tarta.`)].join(' '),
         image: item.image, url: item.url,
         ...(item.vegetarian ? { suitableForDiet: 'https://schema.org/VegetarianDiet' } : {}),
-        offers: { '@type': 'Offer', price: item.price, priceCurrency: item.currency },
+        offers: {
+          '@type': 'Offer', url: item.url, price: item.price, priceCurrency: item.currency,
+          seller: { '@id': absolute('/#restaurant') },
+        },
       })),
     })),
   };
@@ -99,13 +112,28 @@ export function buildCartaHtml(restaurant: unknown, noindex = false, page?: Disc
   const representative = items.find((item) => item.code === page?.preferredCode) ?? items.find((item) => !item.image.includes('placeholder-'));
   const image = representative?.image;
   const path = page?.path ?? CARTA_PATH;
-  const title = page ? page.heading : `Carta completa | ${SITE.shortName}`;
-  const description = page?.description ?? 'Carta de La Colorada en La Horqueta, San Isidro: pizzas grandes, empanadas, milanesas, tartas y medallones vegetarianos, con fotos y precios en pesos argentinos.';
+  const title = page ? page.heading : `Menú y precios de ${SITE.shortName} | La Horqueta, San Isidro`;
+  const description = page?.description ?? 'Consultá el menú con precios de La Colorada en La Horqueta, San Isidro. Elegí promos, empanadas, pizzas y milanesas para retirar o pedir por WhatsApp.';
+  const category = page?.vegetarianOnly ? 'veggie' : page?.categories[0];
+  const action = category ? menuHref(category) : '/#menu';
+  const actionText = category === 'veggie' ? 'Elegir opciones vegetarianas' :
+    category ? `Pedir ${catalog.categories[0]?.name.toLocaleLowerCase('es-AR') ?? category}` : 'Armar mi pedido';
+  const crumbs = [
+    { name: 'Inicio', item: absolute('/') },
+    { name: 'Carta', item: absolute(CARTA_PATH) },
+    ...(page ? [{ name: page.label, item: absolute(page.path) }] : []),
+  ];
+  const breadcrumbs = {
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((part, i) => ({ '@type': 'ListItem', position: i + 1, ...part })),
+  };
   const discoveryLinks = DISCOVERY_PAGES.map((p) => `<a href="${e(p.path)}">${e(p.label)}</a>`).join('');
   const price = (amount: number) => `$${amount.toLocaleString('es-AR')}`;
   const navigation = catalog.categories.map((c) => `<a href="#${e(c.id)}">${e(c.name)}</a>`).join('');
   const sections = catalog.categories.map((c) => `<section id="${e(c.id)}" aria-labelledby="title-${e(c.id)}">
-    <h2 id="title-${e(c.id)}">${e(c.name)}</h2><div class="grid">${c.items.map((item) => `<article id="${e(item.code)}" data-product-code="${e(item.code)}">
+    <div class="category-heading"><h2 id="title-${e(c.id)}">${e(c.name)}</h2>${page ? '' : `<a href="${e(menuHref(c.id))}">Pedir ${e(c.name.toLocaleLowerCase('es-AR'))} →</a>`}</div>
+    ${c.items.some(i => i.promo?.empanadas) ? '<p>Las promos con empanadas no incluyen carne cortada a cuchillo.</p>' : ''}
+    <div class="grid">${c.items.map((item) => `<article id="${e(item.code)}" data-product-code="${e(item.code)}">
       <img src="${e(new URL(item.image).pathname)}" alt="${e(c.id === 'empanadas' ? `Empanada ${item.name} de ${SITE.shortName}` : c.id === 'pizzas' && item.id !== 'faina' ? `Pizza ${item.name} de ${SITE.shortName}` : `${item.name} de ${SITE.shortName}`)}" loading="lazy" width="600" height="450" style="object-fit:${e(item.imageFit)}">
       <div class="details"><h3>${e(item.name)}</h3><p>${e(item.description)}</p>
       <p class="price">${price(item.price)} <small>ARS</small></p>
@@ -121,14 +149,19 @@ ${image ? `<meta property="og:image" content="${e(image)}"><meta property="og:im
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&amp;family=Dancing+Script:wght@700;800&amp;family=Inter:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
 <link rel="canonical" href="${e(absolute(path))}">
 <link rel="alternate" type="application/json" href="${CATALOG_PATH}" title="Catálogo estructurado">
-<script type="application/ld+json">${safeJson({ '@context': 'https://schema.org', '@graph': [page && image && restaurant && typeof restaurant === 'object' ? { ...restaurant, image } : restaurant, buildMenuJsonLd(page)] })}</script>
+<script type="application/ld+json">${safeJson({ '@context': 'https://schema.org', '@graph': [page && image && restaurant && typeof restaurant === 'object' ? { ...restaurant, image } : restaurant, buildMenuJsonLd(page), breadcrumbs] })}</script>
 <style>
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;background:#faf7f2;color:#252321;font:16px/1.65 Inter,system-ui,sans-serif}a{color:#a61922}a:focus-visible{outline:3px solid #a61922;outline-offset:4px}header{background:#1a1a1a;color:white;padding:36px 20px;border-bottom:8px solid #d32f2f}header .brand{font-family:"Dancing Script",cursive;font-size:2.3rem;text-decoration:none;color:#ff8176}h1,h2{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-spacing:.015em}.order{display:inline-block;background:#c62828;color:white;padding:12px 24px;border-radius:100px;text-decoration:none}footer{background:#1a1a1a;color:#f3eadd;max-width:none;text-align:center}footer a{color:#f3eadd}header a{color:white}header .wrap,main,footer{max-width:1180px;margin:auto}main{padding:24px 20px}h1{font-size:clamp(2rem,5vw,3rem);line-height:1.1}h2{margin:36px 0 18px;font-size:1.8rem}h3{font-size:1.15rem;margin:0 0 8px}nav{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0}nav a{padding:8px 16px;border:1px solid #dccfc3;border-radius:24px;text-decoration:none;background:white}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:22px}article{background:white;border:1px solid #e6dfd6;border-radius:18px;overflow:hidden;display:flex;flex-direction:column}article img{display:block;width:100%;height:220px;background:white}.details{padding:20px;display:flex;flex-direction:column;flex:1}.details p{margin:0 0 12px}.code{font-size:.75rem;color:#74685f}.price{font-size:1.4rem;font-weight:750;color:#a61922}.price small{font-size:.75rem}.addon{font-size:.9rem}.order{margin-top:auto;font-weight:650}footer{padding:30px 20px 40px;border-top:1px solid #dccfc3}footer a{display:inline-block;margin-right:20px}.notice{max-width:850px}section{scroll-margin-top:20px}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 ${page?.path === '/la-colorada-veggie/' ? 'body{background:#f3f8f1}header{background:#24623b}a,.price,h2{color:#24623b}a:focus-visible{outline-color:#24623b}header a{color:white}nav a{border-color:#b7cfb8}article{border-color:#cddfca}footer{border-color:#b7cfb8}' : ''}
 .design-credit{font-size:12px}.design-credit a{margin:0;text-decoration:underline;text-underline-offset:4px;overflow-wrap:anywhere}.design-credit a:focus-visible{outline-color:currentColor}
+.category-heading{display:flex;gap:8px 20px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:36px 0 18px}.category-heading h2{margin:0}.category-heading a{padding:10px 0;font-weight:700;text-underline-offset:4px}.crumbs{display:flex;gap:8px;font-size:.9rem;flex-wrap:wrap}.crumbs a{padding:8px 0;text-underline-offset:4px}.crumbs span{padding:8px 0}header a:focus-visible,footer a:focus-visible{outline-color:white}
 </style>${designCreditHtml(path, title)}</head><body>
-<header><div class="wrap"><a class="brand" href="/">${e(SITE.shortName)}</a><h1>${e(page?.heading ?? 'Nuestra carta completa')}</h1><p>Pizzas, empanadas y comidas caseras · La Horqueta</p><a class="order" href="/#menu">Ver menú y armar pedido →</a></div></header>
+<header><div class="wrap"><a class="brand" href="/">${e(SITE.shortName)}</a>
+<div class="crumbs" role="navigation" aria-label="Ruta de navegación">${crumbs.map((part, i) =>
+    i === crumbs.length - 1 ? `<span aria-current="page">${e(part.name)}</span>` : `<a href="${e(new URL(part.item).pathname)}">${e(part.name)}</a><span aria-hidden="true">/</span>`
+  ).join('')}</div>
+<h1>${e(page?.heading ?? 'Nuestra carta completa')}</h1><p>Pizzas, empanadas y comidas caseras · La Horqueta</p><a class="order" href="${e(action)}">${e(actionText)} →</a></div></header>
 <main><div class="notice">${page ? `<p>${e(page.intro)}</p>` : '<p>Conocé nuestras pizzas, empanadas, milanesas y tartas caseras. La Colorada Veggie reúne las opciones vegetarianas de todas nuestras secciones.</p>'}<p>Precios en pesos argentinos · Las pizzas del menú son grandes.</p><p>Los platos con guarnición incluyen ensalada. Consultá disponibilidad y cambios al confirmar por WhatsApp.</p></div><nav aria-label="Especialidades de La Colorada"><a href="/carta/">Carta completa</a>${discoveryLinks}</nav>${page && !page.vegetarianOnly ? '' : `<nav aria-label="Categorías de la carta">${navigation}</nav>`}${sections}</main>
-<footer><p>${e(SITE.address.streetAddress)} · ${e(SITE.address.area)}</p><a href="/blog/">Blog</a><a href="${CATALOG_PATH}">Catálogo en JSON</a><a href="/">Volver al inicio</a><p class="design-credit"><a lang="en" href="https://ar.linkedin.com/in/matias-gonzalez-bernaldo-de-quiros-he-him-his-1a78a642">Designed by Matias Gonzalez Bernaldo de Quiros</a></p></footer>
+<footer><p>${e(SITE.address.streetAddress)} · ${e(SITE.address.area)}</p><a href="/blog/">Blog</a><a href="${DRAFT_GUIDE_PATH}">Armá tu pedido con IA</a><a href="${CATALOG_PATH}">Catálogo en JSON</a><a href="/">Volver al inicio</a><p class="design-credit"><a lang="en" href="https://ar.linkedin.com/in/matias-gonzalez-bernaldo-de-quiros-he-him-his-1a78a642">Designed by Matias Gonzalez Bernaldo de Quiros</a></p></footer>
 </body></html>`;
 }

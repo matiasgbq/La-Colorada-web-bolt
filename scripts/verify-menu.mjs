@@ -73,8 +73,9 @@ const catalogModule = load(readFileSync('vite/catalog.ts', 'utf8'), {
   '../src/data': menuData, '../src/site-data': siteData, '../src/catalog': catalogRules,
   '../src/discovery': discovery,
 });
-const blog = load(readFileSync('vite/blog.ts', 'utf8'), { './designCredit': designCredit, '../src/site-data': siteData, './catalog': catalogModule });
+const blog = load(readFileSync('vite/blog.ts', 'utf8'), { '../src/discovery': discovery, './designCredit': designCredit, '../src/site-data': siteData, './catalog': catalogModule });
 const siteArtifacts = load(readFileSync('vite/siteArtifacts.ts', 'utf8'), {
+  './draftGuide': load(readFileSync('vite/draftGuide.ts', 'utf8'), { './designCredit': designCredit, '../src/site-data': siteData }),
   './designCredit': designCredit,
   './previewReview': load(readFileSync('vite/previewReview.ts', 'utf8')), './blog': blog, './catalog': catalogModule, '../src/discovery': discovery, '../src/data': menuData,
   '../src/site-data': siteData, '../src/catalog': catalogRules,
@@ -137,6 +138,7 @@ for (const category of menuData.CATEGORIES.filter(c => c.id !== 'promos')) {
 }
 for (const page of discovery.DISCOVERY_PAGES) {
   const html = catalogModule.buildCartaHtml({}, false, page);
+  assert.ok(html.includes(discovery.menuHref(page.vegetarianOnly ? "veggie" : page.categories[0])));
   const selected = catalog.categories.filter((c) => page.categories.includes(c.id)).flatMap((c) => c.items).filter((i) => !page.vegetarianOnly || i.vegetarian);
   const codes = [...html.matchAll(/data-product-code="([^"]+)"/g)].map((m) => m[1]);
   assert.equal(codes.sort().join(','), selected.map((item) => item.code).sort().join(','));
@@ -204,3 +206,26 @@ assert.equal(reconcileCart([{dish: a, qty: 1}], checkedDishes).changes.length, 0
 assert.equal(reconcileCart([{dish: a, qty: 1}], checkedDishes.filter(d => d.code !== 'EMP004')).items.length, 0);
 assert.ok(readFileSync('public/_redirects', 'utf8').includes('utm_campaign=volante_v1&categoria=promos#promos 302'));
 console.log('✅ Promos: cantidades, gustos excluidos, carrito mixto, validación de catálogo y ruta de campaña.');
+
+const { fromSpeech, quoteDraft } = load(readFileSync('src/order-draft.ts', 'utf8'), {
+  './catalog.ts': catalogRules,
+  './cart-items.ts': load(readFileSync('src/cart-items.ts', 'utf8'), { './catalog.ts': catalogRules }),
+});
+const sample = fromSpeech('Una muzza y seis empanadas, dos picantes, tres de roquefort y una de jamón y queso', checkedDishes);
+assert.equal(sample, 'v1,PIZ001:1,EMP002:2,EMP008:3,EMP007:1');
+const proposal = quoteDraft(sample, checkedDishes);
+assert.equal(proposal.items[0].dish.code, 'PRO001');
+assert.equal(proposal.items[0].dish.promoChoices.EMP008, 3);
+assert.ok(proposal.savings > 0);
+assert.equal(quoteDraft('v1,PIZ001:1,EMP003:6', checkedDishes).savings, 0);
+assert.equal(quoteDraft('v1,EMP001:1,EMP001:2', checkedDishes).items[0].qty, 3);
+assert.equal(quoteDraft('v1,TAR001+ADI001:1', checkedDishes).total, MENU.tartas[0].price + TART_SALAD_ADDON.price);
+for (const bad of ['EMP002:0','EMP002:-1','EMP002:100','EMP002:1.5','EMP002:3,ZZZ999:1','ADI001:1','PIZ001+ADI001:1','MIL011:1','PRO001:1','EMP001:99,EMP001:1']) {
+  assert.throws(() => quoteDraft('v1,' + bad, checkedDishes));
+}
+for (const bad of ['dos empanadas de carne', 'seis empanadas, dos picantes', 'media muzza y media napolitana']) {
+  assert.throws(() => fromSpeech(bad, checkedDishes));
+}
+console.log('✅ Categorías, borradores, dictado y promociones');
+assert.equal(fromSpeech('Dame dos milas napolitanas', checkedDishes), 'v1,MIL005:2');
+assert.equal(fromSpeech('Media docena de empanadas de pollo', checkedDishes), 'v1,EMP004:6');

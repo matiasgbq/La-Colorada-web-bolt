@@ -8,7 +8,7 @@ type CartCtx = {
   items: CartItem[];
   count: number;
   total: number;
-  add: (dish: Dish, withSalad?: boolean) => void;
+  add: (dish: Dish, withSalad?: boolean, open?: boolean) => void;
   remove: (id: string) => void;
   setQty: (id: string, qty: number) => void;
   clear: () => void;
@@ -28,10 +28,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [notices, setNotices] = useState<string[]>([]);
   const validatingRef = useRef(false);
 
-  const add = (dish: Dish, withSalad = false) => {
+  const add = (dish: Dish, withSalad = false, open = true) => {
     if (validatingRef.current || !isPublicDish(dish)) return;
     setItems((prev) => addCartItem(prev, prepareCartDish(dish, withSalad)));
-    setOpen(true);
+    if (open) setOpen(true);
   };
 
   const remove = (id: string) =>

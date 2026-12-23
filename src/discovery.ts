@@ -1,5 +1,12 @@
 import type { CategoryId } from './data';
 
+export type EntryCategory = CategoryId | 'veggie';
+
+/** Category links select a section only. They never mutate the customer's cart. */
+export function menuHref(category: EntryCategory) {
+  return `/?categoria=${encodeURIComponent(category)}#menu-categorias`;
+}
+
 export type DiscoveryPage = {
   path: string;
   label: string;
