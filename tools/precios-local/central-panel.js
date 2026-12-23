@@ -1,3 +1,4 @@
+import { mountJourneyDemo } from './recorrido.js';
 import { mountDispatch } from './dispatch.js';
 import { historyUrl, metricsUrl, startGoogle, takeGoogleCode } from './history-google.js';
 import { mountLocalHistory } from './local-history.js';
@@ -78,6 +79,7 @@ function render(message = '') {
   $('gate').hidden = true;
   if (!published) {
     $('panel-message').textContent = 'Vista previa sin conexión a datos privados.';
+    if (metrics) mountJourneyDemo($('contents'));
     return;
   }
   const root = $('contents');

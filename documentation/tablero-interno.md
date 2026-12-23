@@ -103,3 +103,11 @@ En Listos y En camino, los pedidos con dirección de reparto muestran **Preparar
 El repartidor abre el enlace sin cuenta, consulta los datos del reparto y abre Maps desde su ubicación. **Recibí el pedido** registra Salió. **Entregado** requiere confirmar la entrega al cliente. Ningún paso registra un cobro. La Central refleja los cambios en su siguiente actualización. El enlace otorga acceso a quien lo tenga. No incluir notas privadas en la comanda.
 
 Para activar, aplicar primero la migración 20261221225500_delivery.sql de Supabase y desplegar la Central. Probar con cuenta operativa y comanda de prueba en celular. Prueba aislada desde la raíz con Node 24, @electric-sql/pglite 0.3.14 y jsdom 26 instalados mediante npm install --no-save --package-lock=false, ejecutando node tests/delivery.mjs. No usa datos reales. El enlace limita las nuevas funciones a un pedido. Revisar por separado las políticas históricas de lectura anónima de la Central.
+
+### Cocina 3.0 · Del carrito a la entrega (#147, #173)
+
+En Central → Métricas web, el administrador puede filtrar los inicios por hoy, 7 o 28 días hasta hoy (Argentina) y por origen. Este selector es independiente del período de los informes de Google. En previews se muestra una simulación rotulada, sin consultar pedidos privados.
+
+Cuando el mensaje de WhatsApp incluya una referencia, pegar WEB-1234-ABCD o la línea completa en Nuevo pedido → Referencia web. El campo es opcional. La Central antepone el código a las notas. Si se carga por otra vía, conservarlo al principio, separado por un espacio. No duplicar pedidos para asociarlos.
+
+Para evaluar el lanzamiento, comparar primero clics con guardados y después guardados con vinculados. Si hay diferencias, revisar errores de registro y la carga de referencias antes de interpretar las entregas. Un pedido recibido queda vinculado. Se infiere aceptación al entrar en preparación o una etapa posterior, incluso si luego se cancela. Solo cuenta como entregado con estado actual entregado. No hay lanzamiento automático. Ver límites y activación en analytics.md.

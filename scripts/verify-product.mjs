@@ -89,6 +89,23 @@ if (siteMode === 'full') {
   assert(llms.includes('/catalogo.json') && llms.includes('/carta/'), 'Faltan enlaces para descubrimiento.');
   const graph = JSON.parse(carta.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
   const menu = graph.find((entry) => entry['@type'] === 'Menu');
+  assert(!existsSync(join(distDirectory, 'pedido-ia/index.html')), 'Instructivo público inesperado.');
+  assert(![html, carta, sitemap, llms].some(s => s.includes('/pedido-ia/')), 'Enlace obsoleto al instructivo.');
+  assert(menu.encoding.contentUrl === siteUrl + '/catalogo.json' && restaurant.subjectOf.distribution.contentUrl === menu.encoding.contentUrl, 'Catálogo no descubrible en Schema.');
+  assert(llms.includes('order.draft') && catalog.order.draft.submitsOrder === false && catalog.restaurant.area.includes('La Horqueta'), 'Falta contrato de carrito o ubicación.');
+  const order = catalog.order;
+  assert(order.preferredFlow === 'website_cart' && order.assistant.inputModes.join() === 'voice,text', 'Falta prioridad del carrito por voz o texto.');
+  assert(order.draft.requiresUserReview && order.confirmationChannel === 'WhatsApp', 'Falta revisión o confirmación.');
+  for (const node of [restaurant, menu]) {
+    const action = node.potentialAction;
+    assert(action['@type'] === 'CreateAction' && action.description.includes('voz o texto'), 'Falta preparación del carrito.');
+    const [assistant, template] = action.target;
+    assert(assistant.urlTemplate === siteUrl + order.assistant.path, 'Destino del asistente incorrecto.');
+    const constructed = template.urlTemplate.replace('{+items}', order.draft.example.slice(order.draft.prefix.length));
+    assert(constructed === siteUrl + order.draft.example && llms.includes(constructed), 'El enlace de IA no coincide con el ejemplo.');
+  }
+  assert(!llms.includes('wa.me/') && !JSON.stringify(order).includes('wa.me/'), 'Enlace de mensajería directa en el flujo de IA.');
+  assert(carta.includes('href="/#asistente"') && restaurant.description.includes('carrito'), 'Faltan señales del carrito web.');
   const structured = menu.hasMenuSection.flatMap((category) => category.hasMenuItem);
   assert(structured.length === items.length, 'Schema y JSON difieren.');
   for (const item of items) {
@@ -102,6 +119,7 @@ if (siteMode === 'full') {
   assert(!carta.includes('InStock'), 'No inventar stock en la carta.');
 } else {
   assert(!existsSync(join(distDirectory, 'carta/index.html')), 'Landing expone carta oculta.');
+  assert(!restaurant.potentialAction && !llms.includes('#pedido=v1,'), 'Landing anuncia un carrito oculto.');
   assert(!existsSync(join(distDirectory, 'catalogo.json')), 'Landing expone catálogo oculto.');
   assert(!sitemap.includes('/carta/') && !llms.includes('/catalogo.json'), 'Landing enlaza catálogo oculto.');
 }

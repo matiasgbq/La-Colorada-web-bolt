@@ -1,5 +1,12 @@
 import type { CategoryId } from './data';
 
+export type EntryCategory = CategoryId | 'veggie';
+
+/** Category links select a section only. They never mutate the customer's cart. */
+export function menuHref(category: EntryCategory) {
+  return `/?categoria=${encodeURIComponent(category)}#menu-categorias`;
+}
+
 export type DiscoveryPage = {
   path: string;
   label: string;
@@ -15,7 +22,7 @@ export type DiscoveryPage = {
 export const DISCOVERY_PAGES: readonly DiscoveryPage[] = [
   {
     path: '/pizzas/', label: 'La Colorada Pizzas', heading: 'La Colorada Pizzas en La Horqueta',
-    description: 'Pizzas grandes de La Colorada en La Horqueta, San Isidro. Conocé las variedades, fotos y precios del menú y armá tu pedido por WhatsApp.',
+    description: 'Pizzas grandes de La Colorada en La Horqueta, San Isidro. Conocé las variedades, fotos y precios del menú y armá tu carrito por voz o texto en la web.',
     intro: 'Nuestras pizzas son grandes. Encontrá muzzarella, napolitana, cuatro quesos, fugazeta y las demás variedades del menú de La Colorada. Estamos en la Galería Colorada de La Horqueta, San Isidro.',
     categories: ['pizzas'], preferredCode: 'PIZ001',
   },

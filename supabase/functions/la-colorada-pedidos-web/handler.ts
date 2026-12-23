@@ -1,5 +1,5 @@
 import { readOrderCatalog } from '../../../src/catalog.ts';
-import { parseCart, quoteCart, uuid } from './cart.ts';
+import { record, parseCart, quoteCart, uuid } from './cart.ts';
 
 const web = ['https://lacoloradacocina.com.ar', 'https://www.lacoloradacocina.com.ar'];
 const central = 'https://la-colorada-precios-local.vercel.app';
@@ -78,6 +78,19 @@ export function createHandler({ url, service, anon }: Settings, send = fetch) {
 
     try {
       // Untrusted anonymous submissions can only create an isolated history entry.
+      if (isWeb && new URL(request.url).searchParams.get('vista') === 'recorrido') {
+        const event = await limitedJson(request);
+        if (!record(event) || !uuid(event.journey) ||
+          typeof event.origin !== 'string' || !['manual','voice','text','link'].includes(event.origin) ||
+          typeof event.stage !== 'string' || !['start','review','click'].includes(event.stage) ||
+          Object.keys(event).some(k => !['journey','origin','stage','reference'].includes(k)) ||
+          (event.stage === 'click' ? !uuid(event.reference) : 'reference' in event)) return result(400);
+        const write = await call('/rest/v1/rpc/lc_medicion_guardar', {
+          method: 'POST', body: JSON.stringify({ p_id: event.journey, p_origen: event.origin,
+            p_etapa: event.stage, p_web: event.reference ?? null }),
+        });
+        return result(write.ok ? 204 : 503);
+      }
       if (isWeb) {
         const cart = parseCart(await limitedJson(request));
         if (!cart) return result(400);
@@ -112,7 +125,19 @@ export function createHandler({ url, service, anon }: Settings, send = fetch) {
         if (!stats.ok) return result(503);
         const days = await stats.json();
         if (!Array.isArray(days) || !days.length || days.length > 59) return result(503);
-        return result(200, { days: days.map(({ dia, carritos, importe, unidades, con_celular }) =>
+        let journeys;
+        if (query.get('recorrido') === '1') {
+          journeys = null;
+          try {
+            const response = await call('/rest/v1/rpc/lc_medicion_resumen', { method: 'POST', body: '{}' });
+            const rows = response.ok ? await response.json() : null;
+            if (Array.isArray(rows) && rows.length <= 236) {
+              journeys = rows.map(({ dia, origen, iniciados, revisados, clics, abandonados, registrados, vinculados, aceptados, entregados }) =>
+                ({ dia, origen, iniciados, revisados, clics, abandonados, registrados, vinculados, aceptados, entregados }));
+            }
+          } catch { /* Keep the existing history usable during a partial rollout. */ }
+        }
+        return result(200, { journeys, days: days.map(({ dia, carritos, importe, unidades, con_celular }) =>
           ({ dia, carritos, importe, unidades, con_celular })) });
       }
       // Only a verified administrator can see phone numbers, addresses or CRM matches.

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { X, MessageCircle, Check } from 'lucide-react';
 import type { CartItem } from '../types';
 import { formatARS } from '../cart';
-import { recordWebCart, webCart, webReference } from '@/web-order';
+import { journey, recordWebCart, webCart, webReference } from '@/web-order';
 
 export function OrderModal({
   open,
@@ -31,6 +31,7 @@ export function OrderModal({
     const dialog = ref.current;
     if (!open || !dialog) return;
     dialog.showModal();
+    journey?.review();
     return () => dialog.close();
   }, [open]);
 

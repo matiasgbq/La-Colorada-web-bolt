@@ -111,6 +111,14 @@ try {
       assert.deepEqual(JSON.parse(init.body), { p_dia: '2026-12-17' });
       return Response.json([prior], { headers: { 'Content-Range': '0-0/1' } });
     }
+    if (url.endsWith('/rpc/lc_medicion_guardar')) {
+      assert.deepEqual(JSON.parse(init.body),{p_id:id,p_origen:'voice',p_etapa:'click',p_web:id});
+      return new Response(null,{status:204});
+    }
+    if (url.endsWith('/rpc/lc_medicion_resumen')) {
+      assert.equal(grantedRole,'administrador');
+      return Response.json([{dia:'2026-12-17',origen:'voice',iniciados:3,...contact}]);
+    }
     if (url.endsWith('/rpc/lc_resumen_carritos_web')) {
       assert.equal(grantedRole,'administrador');
       assert.equal(init.body, '{}');
@@ -221,7 +229,29 @@ try {
   assert.ok(!calls.some(url => url.includes('lc_historial_carritos_web')));
   truncated = true;
   assert.equal((await read()).status, 503);
+  const {createJourney}=await server.ssrLoadModule('/src/cart-journey.ts');
+  const signals=[];
+  const tracker=createJourney(x=>signals.push(x),()=>id);
+  tracker.review();
+  tracker.start('voice');
+  tracker.start('manual');
+  tracker.review();
+  tracker.review();
+  tracker.click(id);
+  tracker.click(id);
+  tracker.reset();
+  tracker.start('link');
+  assert.deepEqual(signals.map(x=>x.stage+':'+x.origin),['start:voice','review:voice','click:voice','start:link']);
+  const emit=data=>handle(new Request('https://api.invalid/?vista=recorrido',{
+    method:'POST',headers:{Origin:web},body:JSON.stringify(data),
+  }));
+  assert.equal((await emit({...signals[2],...contact})).status,400);
+  assert.equal((await emit({...signals[2],reference:undefined})).status,400);
+  assert.equal((await emit(signals[2])).status,204);
+  const metricsQuery='vista=metricas&recorrido=1';
+  assert.equal((await history(metricsQuery)).status,403);
   role = 'administrador';
+  assert.deepEqual((await (await history(metricsQuery)).json()).journeys,[{dia:'2026-12-17',origen:'voice',iniciados:3}]);
   assert.deepEqual(await (await read()).json(), { admin: true, orders: [prior] });
   assert.deepEqual(await (await history()).json(), { admin:true, orders:[rows[0]], total:1, nextOffset:null });
   const rangedAdmin = rangeCalls.at(-1);

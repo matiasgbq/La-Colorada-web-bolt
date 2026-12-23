@@ -65,7 +65,7 @@ export function initializeAnalytics() {
     if (link && window.location.pathname.startsWith('/blog/')) {
       const destination = new URL(link.href);
       if (destination.origin === location.origin && destination.pathname === '/' &&
-          ['#menu', '#ubicacion'].includes(destination.hash)) {
+          ['#menu', '#menu-categorias', '#ubicacion'].includes(destination.hash)) {
         gtag('event', 'blog_cta_click', {
           blog_path: location.pathname,
           destination_section: destination.hash.slice(1),

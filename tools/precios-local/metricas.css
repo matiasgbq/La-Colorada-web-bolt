@@ -123,3 +123,15 @@
   .metrics-page #week-events th,.metrics-page #week-events td{white-space:normal!important;overflow-wrap:anywhere}
   #deep>section,#search-section,.breakdown{padding:.75rem}
 }
+
+.journey{margin:1rem 0 1.5rem;padding:clamp(.7rem,3vw,1.4rem);background:white;border:1px solid #e4dbd5;border-radius:1rem;color:#362e2a}
+.journey h2{margin:0 0 .65rem;font-size:1.35rem}
+.jr-filters{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:.85rem}
+.jr-filters label{min-width:0;font-size:.85rem}
+.jr-filters select{display:block;max-width:100%;min-height:44px;padding:.4rem;margin-top:.2rem}
+.journey .metrics-grid{margin:1rem 0;font-size:.85rem}
+.journey h3{font-size:.96rem;margin:0}
+.jr-demo,.jr-gap{display:block;background:#fff2ce;padding:.65rem;border-radius:.5rem;font-size:.9rem;color:#6e4100}
+.journey summary{cursor:pointer;font-weight:bold;padding:.6rem 0}
+.journey details{font-size:.9rem;line-height:1.45}
+.journey .meter-row:last-of-type .meter-fill{background:#217052}

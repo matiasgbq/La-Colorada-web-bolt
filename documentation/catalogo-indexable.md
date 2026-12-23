@@ -87,3 +87,39 @@ Designed by Matias Gonzalez Bernaldo de Quiros. Perfil profesional verificado: h
 Implementado en HTML inicial: meta designer y JSON-LD Person + WebSite.creator + creditText, enlazados al LinkedIn verificado. Las páginas enlazan al WebSite con isPartOf. Los archivos públicos de contexto para asistentes incluyen el mismo crédito. No se cambian publisher, copyright, autoría editorial o entidades comerciales. Se preservan robots, noindex y los controles de previews; llms.txt es complementario y no garantiza citas de IA ni indexación.
 
 La firma breve del pie y su enlace a LinkedIn forman parte del HTML inicial, incluida la portada. La sección del pie con los datos del local se completa al cargar la aplicación. El nodo Person y llms.txt identifican el perfil de LinkedIn y gestión de proyectos como área profesional.
+
+## La Colorada Cocina 3.0 · rama de prueba · #172 y #173
+
+En modo full, las especialidades y cada sección de la carta usan menuHref. El buscador reconoce categorías y abreviaturas. Enter abre la sección completa. Los botones de empanadas permiten combinar gustos sin abrir el carrito cada vez.
+
+La portada y la carta enlazan /catalogo.json en los metadatos HTML y JSON-LD. El campo order.draft documenta el formato v1 de src/order-draft.ts y llms.txt señala cómo descubrirlo. No se genera una página de instrucciones ni se muestran enlaces técnicos al cliente. El fragmento de URL solo contiene códigos, adicionales y cantidades. La aplicación lo consume como propuesta y lo quita de la URL. No persiste el carrito al recargar. El usuario elige sumar a lo que ya tenía. El carrito sigue revalidando antes de continuar. La coincidencia de promo requiere la selección completa y las reglas vigentes. Las mitades y las bases vegetales quedan para consulta. No hay precio histórico en el enlace.
+
+La IA externa puede consultar order.draft. El dictado usa reconocimiento del navegador si está disponible y un intérprete local de frases limitadas, sin claves ni modelo alojado. El proveedor del navegador podría procesar audio en línea. No registrar contenido ni datos personales.
+
+El asistente se presenta como un cocinero junto a dos acciones. Hablar inicia el dictado con un toque. Escribir abre la edición con el teclado. Si falta reconocimiento de voz se ofrece escritura y dictado desde el teclado. Las fotos de la propuesta provienen de cada plato. Editar y descartar dejan el carrito intacto. Solo Sumar al carrito incorpora la selección.
+
+El botón Hablar habilita las señales de Web Audio. La escucha se anuncia con onstart del reconocedor. Al recibir una frase se distingue la propuesta lista de una aclaración pendiente. Cancelar descarta eventos tardíos. El control de sonido guarda la preferencia local y los estados visibles se mantienen sin audio. Los enlaces y la escritura son silenciosos.
+
+Prueba sin envío en celular y escritorio
+1. Desde cada especialidad, verificar categoría, Atrás, recarga, búsqueda y foco con Enter.
+2. Sumar un gusto manual, abrir order.draft.example del catálogo en la misma pestaña y controlar subtotal, ahorro y gustos. Descartar, repetir y sumar. Editar y quitar antes del envío.
+3. Comparar la selección con dictado real y con dos asistentes externos que puedan acceder al dominio. Registrar coincidencias, aclaraciones y pasos. Quedan pendientes las pruebas humanas, medición del recorrido e indexación.
+4. Probar permisos, volumen, silencio, cancelación y repetición del dictado en un teléfono real. Verificar que un pedido incompleto nunca suene a éxito.
+
+Referencias de diseño
+- [Shopify, enlaces con cantidades](https://shopify.dev/docs/storefronts/mobile/build-mobile-storefront)
+- [DoorDash, pasar de una conversación a una compra](https://about.doordash.com/es-us/news/openai)
+- [Wendy’s FreshAI, interpretación de pedidos por voz](https://www.youtube.com/watch?v=08tMUpaAjeg)
+- [Schema.org, Menu](https://schema.org/Menu)
+
+### Descubrimiento del carrito web · #173 · prueba
+
+En modo full, Restaurant y Menu ofrecen CreateAction para preparar una selección editable. El primer destino abre el asistente y el segundo expresa el formato de order.draft. El catálogo y llms.txt priorizan el enlace al sitio. La voz requiere compatibilidad del navegador. La interpretación por terceros depende del asistente y de su acceso al catálogo.
+
+En producción, con VITE_PEDIDOS_WEB activo, OrderModal intenta registrar el carrito en Supabase al tocar Enviar por WhatsApp. Abrir una propuesta o sumarla al carrito no registra ese evento. Un enlace directo a mensajería saltea el registro. El clic no garantiza envío, aceptación ni cobro. Para evaluar el paso a pedidos íntegramente web, comparar referencias WEB con pedidos aceptados y entregados. El registro actual no distingue voz, texto, IA externa y navegación manual. No se modifican la recolección ni los permisos.
+
+### Interpretación local en prueba · Cocina 3.0 · #173
+
+El dictado y la escritura pasan por el mismo intérprete en el navegador. Reconoce saludos, pedidos informales, abreviaturas y algunos errores de escritura. Prioriza nombres completos de la carta. Ante varias coincidencias ofrece botones para precisar el plato. Las sugerencias vuelven a pasar por la validación del catálogo antes de mostrar el subtotal. Los enlaces mantienen el contrato estricto de códigos.
+
+Probar «pizza napolitana y de provolone». Elegir dos pizzas o tocar Hablar y responder «una de cada». Verificar los dos gustos y que el carrito siga intacto hasta confirmar. Repetir eligiendo mitad y mitad. Esa variante requiere consulta al local y no se cotiza. Probar también «dos empanadas de carne» y elegir el tipo. El reconocimiento de voz depende del navegador. El intérprete no agrega llamadas a un modelo externo ni guarda transcripciones.
