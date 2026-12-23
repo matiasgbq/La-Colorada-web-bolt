@@ -144,7 +144,7 @@ export function MenuSection() {
           <h2 className="font-display text-5xl sm:text-6xl text-ink-800 tracking-wide">
             Nuestro menú
           </h2>
-          <p className="mt-2 text-sm text-ink-500">Precios en pesos. El local confirma tu pedido por WhatsApp.</p>
+          <p className="mt-2 text-sm text-ink-500">Pedí por voz o texto. Tu IA también puede armar el carrito acá.</p>
         </div>
 
         <OrderAssistant />

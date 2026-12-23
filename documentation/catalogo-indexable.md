@@ -111,3 +111,9 @@ Referencias de diseño
 - [DoorDash, pasar de una conversación a una compra](https://about.doordash.com/es-us/news/openai)
 - [Wendy’s FreshAI, interpretación de pedidos por voz](https://www.youtube.com/watch?v=08tMUpaAjeg)
 - [Schema.org, Menu](https://schema.org/Menu)
+
+### Descubrimiento del carrito web · #173 · prueba
+
+En modo full, Restaurant y Menu ofrecen CreateAction para preparar una selección editable. El primer destino abre el asistente y el segundo expresa el formato de order.draft. El catálogo y llms.txt priorizan el enlace al sitio. La voz requiere compatibilidad del navegador. La interpretación por terceros depende del asistente y de su acceso al catálogo.
+
+En producción, con VITE_PEDIDOS_WEB activo, OrderModal intenta registrar el carrito en Supabase al tocar Enviar por WhatsApp. Abrir una propuesta o sumarla al carrito no registra ese evento. Un enlace directo a mensajería saltea el registro. El clic no garantiza envío, aceptación ni cobro. Para evaluar el paso a pedidos íntegramente web, comparar referencias WEB con pedidos aceptados y entregados. El registro actual no distingue voz, texto, IA externa y navegación manual. No se modifican la recolección ni los permisos.

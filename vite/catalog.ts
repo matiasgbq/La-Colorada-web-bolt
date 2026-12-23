@@ -11,6 +11,25 @@ export const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 export const safeJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
 
+export const ASSISTANT_PATH = '/#asistente';
+export const CART_DESCRIPTION = 'Armá tu pedido por voz o texto en la web. Tu asistente de IA también puede preparar el carrito para que lo revises.';
+const draftPrefix = '/#pedido=v1,';
+
+export function cartAction() {
+  return {
+    '@type': 'CreateAction',
+    '@id': absolute('/#crear-carrito'),
+    name: 'Preparar un carrito en la web de La Colorada',
+    description: CART_DESCRIPTION + ' El cliente decide si lo envía por WhatsApp y el local confirma.',
+    target: [
+      { '@type': 'EntryPoint', urlTemplate: absolute(ASSISTANT_PATH), inLanguage: 'es-AR' },
+      { '@type': 'EntryPoint', urlTemplate: absolute(draftPrefix) + '{+items}',
+        description: 'items sigue order.draft en /catalogo.json. Solo abre una propuesta para revisar.' },
+    ],
+    result: { '@type': 'ItemList', name: 'Propuesta de carrito para revisar' },
+  };
+}
+
 export function buildCatalog() {
   return {
     schemaVersion: '1.0',
@@ -19,17 +38,20 @@ export function buildCatalog() {
     restaurant: { name: SITE.shortName, fullName: SITE.name, area: SITE.address.area, url: `${SITE.url}/`, menuUrl: absolute(CARTA_PATH) },
     order: {
       url: absolute('/#menu'),
+      preferredFlow: 'website_cart',
+      assistant: { path: ASSISTANT_PATH, inputModes: ['voice', 'text'], voiceRequiresBrowserSupport: true },
+      handoff: 'La IA devuelve el enlace al carrito web. No redactar el pedido para WhatsApp ni generar enlaces de mensajería. El cliente revisa, suma al carrito y decide si continúa desde la web.',
       draft: {
         version: 1,
         purpose: 'Preparar un carrito editable para revisión del cliente en La Colorada de La Horqueta.',
         base: 'Resolver desde el origen del catálogo consultado, incluso en vistas previas.',
-        prefix: '/#pedido=v1,',
+        prefix: draftPrefix,
         item: 'CODE:QTY o CODE+ADDON:QTY. Usar códigos de productos y adicionales del mismo plato.',
         separator: ',',
         quantity: { integer: true, min: 1, maxTotal: 99, repeatedCodes: 'sum' },
         maxFragmentPayloadLength: 1200,
-        example: '/#pedido=v1,PIZ001:1,EMP002:2,EMP008:3,EMP007:1',
-        addonExample: '/#pedido=v1,TAR001+ADI001:1',
+        example: draftPrefix + 'PIZ001:1,EMP002:2,EMP008:3,EMP007:1',
+        addonExample: draftPrefix + 'TAR001+ADI001:1',
         rules: [
           'Usar solo códigos vigentes. Excluir active=false o available=false. null indica disponibilidad por confirmar.',
           'Si falta una elección o un código, preguntar. Derivar mitades y elección de vegetal al local.',
@@ -39,7 +61,7 @@ export function buildCatalog() {
         ],
         requiresUserReview: true,
         submitsOrder: false,
-        fallback: '/#menu',
+        fallback: ASSISTANT_PATH,
       },
       confirmationChannel: 'WhatsApp',
       status: 'request_requires_confirmation',
@@ -106,6 +128,7 @@ export function buildMenuJsonLd(page?: DiscoveryPage) {
     url: absolute(page?.path ?? CARTA_PATH),
     inLanguage: 'es-AR',
     encoding: { '@type': 'DataDownload', contentUrl: absolute(CATALOG_PATH), encodingFormat: 'application/json' },
+    potentialAction: cartAction(),
     provider: { '@id': absolute('/#restaurant') },
     mainEntityOfPage: absolute(page?.path ?? CARTA_PATH),
     hasMenuSection: catalog.categories.filter((c) => !page || page.categories.includes(c.id)).map((category) => ({
@@ -134,7 +157,7 @@ export function buildCartaHtml(restaurant: unknown, noindex = false, page?: Disc
   const image = representative?.image;
   const path = page?.path ?? CARTA_PATH;
   const title = page ? page.heading : `Menú y precios de ${SITE.shortName} | La Horqueta, San Isidro`;
-  const description = page?.description ?? 'Consultá el menú con precios de La Colorada en La Horqueta, San Isidro. Elegí promos, empanadas, pizzas y milanesas para retirar o pedir por WhatsApp.';
+  const description = page?.description ?? 'Consultá el menú con precios de La Colorada en La Horqueta, San Isidro. Pedí por voz o texto. Tu asistente de IA puede preparar el carrito en la web.';
   const category = page?.vegetarianOnly ? 'veggie' : page?.categories[0];
   const action = category ? menuHref(category) : '/#menu';
   const actionText = category === 'veggie' ? 'Elegir opciones vegetarianas' :
@@ -182,7 +205,7 @@ ${page?.path === '/la-colorada-veggie/' ? 'body{background:#f3f8f1}header{backgr
     i === crumbs.length - 1 ? `<span aria-current="page">${e(part.name)}</span>` : `<a href="${e(new URL(part.item).pathname)}">${e(part.name)}</a><span aria-hidden="true">/</span>`
   ).join('')}</div>
 <h1>${e(page?.heading ?? 'Nuestra carta completa')}</h1><p>Pizzas, empanadas y comidas caseras · La Horqueta</p><a class="order" href="${e(action)}">${e(actionText)} →</a></div></header>
-<main><div class="notice">${page ? `<p>${e(page.intro)}</p>` : '<p>Conocé nuestras pizzas, empanadas, milanesas y tartas caseras. La Colorada Veggie reúne las opciones vegetarianas de todas nuestras secciones.</p>'}<p>Precios en pesos argentinos · Las pizzas del menú son grandes.</p><p>Los platos con guarnición incluyen ensalada. Consultá disponibilidad y cambios al confirmar por WhatsApp.</p></div><nav aria-label="Especialidades de La Colorada"><a href="/carta/">Carta completa</a>${discoveryLinks}</nav>${page && !page.vegetarianOnly ? '' : `<nav aria-label="Categorías de la carta">${navigation}</nav>`}${sections}</main>
+<main><div class="notice">${page ? `<p>${e(page.intro)}</p>` : '<p>Conocé nuestras pizzas, empanadas, milanesas y tartas caseras. La Colorada Veggie reúne las opciones vegetarianas de todas nuestras secciones.</p>'}<p><a href="${ASSISTANT_PATH}">Armá tu pedido por voz o texto</a>. Tu asistente de IA también puede preparar el carrito en esta web.</p><p>Precios en pesos argentinos · Las pizzas del menú son grandes.</p><p>Los platos con guarnición incluyen ensalada. Consultá disponibilidad y cambios al confirmar por WhatsApp.</p></div><nav aria-label="Especialidades de La Colorada"><a href="/carta/">Carta completa</a>${discoveryLinks}</nav>${page && !page.vegetarianOnly ? '' : `<nav aria-label="Categorías de la carta">${navigation}</nav>`}${sections}</main>
 <footer><p>${e(SITE.address.streetAddress)} · ${e(SITE.address.area)}</p><a href="/blog/">Blog</a><a href="/">Volver al inicio</a><p class="design-credit"><a lang="en" href="https://ar.linkedin.com/in/matias-gonzalez-bernaldo-de-quiros-he-him-his-1a78a642">Designed by Matias Gonzalez Bernaldo de Quiros</a></p></footer>
 </body></html>`;
 }

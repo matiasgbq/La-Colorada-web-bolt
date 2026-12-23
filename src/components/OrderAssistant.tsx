@@ -210,7 +210,7 @@ export function OrderAssistant() {
         {draft.savings > 0 && <p className="flex items-center gap-1 font-bold text-sm text-green-800">
           <Check size={16} aria-hidden="true" />Con la promo ahorrás {formatARS(draft.savings)}</p>}
         <p className="flex justify-between gap-2 flex-wrap text-lg font-bold my-1">Subtotal <span>{formatARS(draft.total)}</span></p>
-        <p className="text-xs text-ink-500">{count > 0 && 'Se suma a tu carrito actual. '}El local confirma disponibilidad.</p>
+        <p className="text-xs text-ink-500">{count > 0 && 'Se suma a tu carrito actual. '}Precios en pesos. El local confirma por WhatsApp.</p>
       </div>
       <button type="button" disabled={validating} className="mt-3 flex items-center justify-center gap-2 bg-crimson-600 hover:bg-crimson-700 text-white rounded-full p-3 font-bold w-full"
         onClick={() => {

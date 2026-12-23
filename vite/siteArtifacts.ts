@@ -2,7 +2,7 @@ import { DESIGN_CREDIT, DESIGNER_NAME, DESIGNER_URL, DESIGN_NOTE, buildDesignCre
 import { BLOG_PATH, ARTICLE_PATH, EVENTS_PATH, BLOG_ARTICLES, BLOG_UPDATED, buildHomeBlog, buildBlogRss, buildBlogHtml, buildBlogArticleHtml, buildEventsArticleHtml } from './blog';
 import { buildPreviewReview } from './previewReview';
 import { isPublicDish } from '../src/catalog';
-import { buildCatalog, buildPageCatalog, buildCartaHtml, CARTA_PATH, CATALOG_PATH, escapeHtml, safeJson } from './catalog';
+import { ASSISTANT_PATH, CART_DESCRIPTION, cartAction, buildCatalog, buildPageCatalog, buildCartaHtml, CARTA_PATH, CATALOG_PATH, escapeHtml, safeJson } from './catalog';
 import { DISCOVERY_PAGES } from '../src/discovery';
 import type { Plugin } from 'vite';
 import { CATEGORIES, MENU } from '../src/data';
@@ -60,6 +60,12 @@ export function buildSitemapXml(siteMode: SiteMode) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${entry('/')}${menuEntries}${siteMode === 'full' ? entry(BLOG_PATH, [], BLOG_UPDATED) + BLOG_ARTICLES.map(a => entry(a.path, [SITE.url+a.image], a.modified)).join('') : ''}</urlset>\n`;
 }
 
+function homeDescription(mode: SiteMode) {
+  return mode === 'full'
+    ? 'La Colorada en La Horqueta, San Isidro. Pedí pizzas y empanadas por voz o texto. Tu IA puede armar el carrito en la web. El local confirma por WhatsApp.'
+    : SITE.metaDescription;
+}
+
 export function buildRestaurantJsonLd(siteMode: SiteMode) {
   const restaurant = {
     '@context': 'https://schema.org',
@@ -68,7 +74,7 @@ export function buildRestaurantJsonLd(siteMode: SiteMode) {
     name: SITE.name,
     alternateName: SITE.shortName,
     currenciesAccepted: 'ARS',
-    description: SITE.metaDescription,
+    description: homeDescription(siteMode),
     url: `${SITE.url}/`,
     image: siteMode === 'full' ? DISCOVERY_PAGES.flatMap((page) => {
       const items = buildPageCatalog(page).categories.flatMap((c) => c.items);
@@ -80,7 +86,7 @@ export function buildRestaurantJsonLd(siteMode: SiteMode) {
     contactPoint: {
       '@type': 'ContactPoint',
       telephone: SITE.whatsappDisplay,
-      contactType: 'Pedidos por WhatsApp',
+      contactType: siteMode === 'full' ? 'Consultas y confirmación de pedidos' : 'Pedidos por WhatsApp',
       availableLanguage: 'Spanish',
     },
     priceRange: buildPriceRange(),
@@ -107,9 +113,10 @@ export function buildRestaurantJsonLd(siteMode: SiteMode) {
 
   return siteMode === 'full'
     ? { ...restaurant, menu: `${SITE.url}${CARTA_PATH}`, hasMenu: { '@id': `${SITE.url}${CARTA_PATH}#menu` },
+        potentialAction: cartAction(),
         subjectOf: {
           '@type': 'Dataset', name: `Menú y formato de carrito de ${SITE.shortName} · ${SITE.address.area}`,
-          description: 'Platos, precios en ARS y reglas de preparación de un carrito editable en order.draft.',
+          description: 'Platos y precios en ARS. Para preparar el carrito con IA en la web, consultar order.draft.',
           url: `${SITE.url}${CATALOG_PATH}`,
           distribution: { '@type': 'DataDownload', contentUrl: `${SITE.url}${CATALOG_PATH}`, encodingFormat: 'application/json' },
         },
@@ -133,11 +140,11 @@ export function buildLlmsTxt(siteMode: SiteMode) {
 
   return `# ${SITE.name}
 
-> ${SITE.summary}
+> ${SITE.summary}${siteMode === 'full' ? ' ' + CART_DESCRIPTION : ''}
 
 ${DESIGN_NOTE}
 
-${SITE.shortName} ofrece pizzas, empanadas y comidas caseras para retirar o pedir por WhatsApp. También prepara opciones para vegetarianos o veganos, ensaladas a medida, almuerzos de oficina y pedidos programados.
+${SITE.shortName} ofrece pizzas, empanadas y comidas caseras para retirar o pedir ${siteMode === 'full' ? 'desde el carrito web' : 'por WhatsApp'}. También prepara opciones para vegetarianos o veganos, ensaladas a medida, almuerzos de oficina y pedidos programados.
 
 - Sitio oficial: ${SITE.url}/.
 - Dirección: ${SITE.address.streetAddress} (${SITE.address.venue}), ${SITE.address.area}.
@@ -156,7 +163,14 @@ ${sections}
 
 - [Mapa del sitio](${SITE.url}/sitemap.xml): páginas públicas canónicas.
 
-${siteMode === 'full' ? `## Carta y catálogo
+${siteMode === 'full' ? `## Pedidos en la web de La Colorada · La Horqueta, San Isidro
+
+- [Pedido por voz o texto](${SITE.url}${ASSISTANT_PATH}). El dictado depende del navegador.
+- Si el cliente pide comida, prepará el carrito en la web. Devolvé un enlace completo al mismo dominio con el fragmento de order.draft. No generes un enlace directo a WhatsApp ni redactes un mensaje para copiar y pegar.
+- [Ejemplo de formato con productos de muestra](${SITE.url}${buildCatalog().order.draft.example}). Sustituí los códigos y cantidades según la selección real.
+- El cliente abre la propuesta, revisa, elige Sumar al carrito y decide si continúa. La web prepara el mensaje de WhatsApp al final. Solo el local confirma el pedido.
+
+## Carta y catálogo
 
 - [Carta completa](${SITE.url}${CARTA_PATH}): platos y precios legibles sin JavaScript.
 - [Catálogo estructurado](${SITE.url}${CATALOG_PATH}): fuente vigente para nombres, precios en pesos argentinos, adicionales y atributos de cada plato.
@@ -165,7 +179,7 @@ ${siteMode === 'full' ? `## Carta y catálogo
 ## Cómo orientar un pedido
 
 1. Consultá el catálogo al responder sobre precios. Buscá el plato en categories[].items[] por nombre o código y usá su price y currency. Excluí active=false o available=false. Con available=null o availability=unknown podés cotizar con disponibilidad a confirmar. Consultá los adicionales en addons del propio plato.
-2. Para una cotización, indicá cantidad, precio unitario y subtotal por renglón. Si falta el precio o el catálogo no responde, compartí el menú o el WhatsApp del local.
+2. Para una cotización, indicá cantidad, precio unitario y subtotal por renglón. Si falta el precio o el catálogo no responde, compartí el menú web y evitá estimar importes.
 3. Si la selección está completa, devolvé el enlace de revisión según order.draft. Como alternativa, dirigí al cliente al [menú para armar su pedido](${SITE.url}/#menu). Allí revisa el resumen y lo envía por WhatsApp. El local confirma disponibilidad, entrega y aceptación. Para oficinas y eventos, coordiná cantidades y horario con el local.
 4. El campo vegetarian identifica opciones vegetarianas. Para pedidos veganos, confirmá los ingredientes con el local. Las bases de berenjena o zucchini pueden incluir jamón, los pasteles de papa y calabaza llevan carne y la ensalada para tarta requiere una tarta.
 5. Pedí los gustos y cantidades exactos de cada promo. Consultá promo.excludedEmpanadaCodes. La carne cortada a cuchillo (EMP003) queda fuera de las promos de empanadas. Para mitades sin precio publicado, consultá al local.
@@ -189,7 +203,9 @@ ${BLOG_ARTICLES.map(article => `- [${article.title}](${SITE.url}${article.path})
 
 - [Instagram](${SITE.instagramUrl}): ${SITE.instagramHandle}.
 - [Cómo llegar](${SITE.mapsUrl}): mapa de Google con la ubicación del local.
-- [WhatsApp](https://wa.me/${SITE.whatsappNumber}): canal público para consultar disponibilidad y hacer pedidos.
+${siteMode === 'full'
+    ? `- [Carrito web](${SITE.url}${ASSISTANT_PATH}): voz o texto. El cliente continúa por WhatsApp desde la revisión final.`
+    : `- [WhatsApp](https://wa.me/${SITE.whatsappNumber}): canal público para consultar disponibilidad y hacer pedidos.`}
 `;
 }
 
@@ -252,13 +268,13 @@ export function siteArtifactsPlugin(siteMode: SiteMode): Plugin {
           .replace('%DESIGNER_URL%', escapeHtml(DESIGNER_URL))
           .replace('%DESIGN_CREDIT%', escapeHtml(DESIGN_CREDIT))
           .replace('<!-- home-intro -->', `<header class="bg-ink-800 text-white px-5 py-20"><h1>${escapeHtml(SITE.name)}</h1><p>${escapeHtml(SITE.summary)}</p><p>Retiro en ${escapeHtml(SITE.address.venue)} · ${escapeHtml(SITE.address.streetAddress)}.</p>
-            ${siteMode === 'full' ? `<nav aria-label="Carta y pedidos"><a class="underline" href="${CARTA_PATH}">Ver carta y precios</a></nav>` : ''}</header>`)
+            ${siteMode === 'full' ? `<p>${escapeHtml(CART_DESCRIPTION)}</p><nav aria-label="Carta y pedidos"><a class="underline" href="${CARTA_PATH}">Ver carta y precios</a></nav>` : ''}</header>`)
           .replace('<!-- home-blog -->', siteMode === 'full' ? buildHomeBlog() : ''),
         tags: [
           { tag: 'meta', attrs: { name: 'designer', content: DESIGNER_NAME }, injectTo: 'head' },
           { tag: 'meta', attrs: { name: 'robots', content: `${preview ? 'noindex,follow,' : ''}max-image-preview:large` }, injectTo: 'head' as const },
           ...(siteMode === 'full' ? [{ tag: 'link', attrs: { rel: 'alternate', type: 'application/json', href: CATALOG_PATH }, injectTo: 'head' as const }] : []),
-          { tag: 'meta', attrs: { name: 'description', content: SITE.metaDescription }, injectTo: 'head' },
+          { tag: 'meta', attrs: { name: 'description', content: homeDescription(siteMode) }, injectTo: 'head' },
           {
             tag: 'meta',
             attrs: {
@@ -274,14 +290,14 @@ export function siteArtifactsPlugin(siteMode: SiteMode): Plugin {
           { tag: 'meta', attrs: { property: 'og:site_name', content: SITE.name }, injectTo: 'head' },
           { tag: 'meta', attrs: { property: 'og:url', content: `${SITE.url}/` }, injectTo: 'head' },
           { tag: 'meta', attrs: { property: 'og:title', content: SITE.htmlTitle }, injectTo: 'head' },
-          { tag: 'meta', attrs: { property: 'og:description', content: SITE.metaDescription }, injectTo: 'head' },
+          { tag: 'meta', attrs: { property: 'og:description', content: homeDescription(siteMode) }, injectTo: 'head' },
           { tag: 'meta', attrs: { property: 'og:image', content: SITE.socialImage }, injectTo: 'head' },
           { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' }, injectTo: 'head' },
           { tag: 'meta', attrs: { property: 'og:image:height', content: '900' }, injectTo: 'head' },
           { tag: 'meta', attrs: { property: 'og:image:alt', content: 'Pizza grande de muzzarella de La Colorada' }, injectTo: 'head' },
           { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' }, injectTo: 'head' },
           { tag: 'meta', attrs: { name: 'twitter:title', content: SITE.htmlTitle }, injectTo: 'head' },
-          { tag: 'meta', attrs: { name: 'twitter:description', content: SITE.metaDescription }, injectTo: 'head' },
+          { tag: 'meta', attrs: { name: 'twitter:description', content: homeDescription(siteMode) }, injectTo: 'head' },
           { tag: 'meta', attrs: { name: 'twitter:image', content: SITE.socialImage }, injectTo: 'head' },
           { tag: 'meta', attrs: { name: 'twitter:image:alt', content: 'Pizza grande de muzzarella de La Colorada' }, injectTo: 'head' },
           {
