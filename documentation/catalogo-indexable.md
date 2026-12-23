@@ -96,7 +96,9 @@ La portada y la carta enlazan /catalogo.json en los metadatos HTML y JSON-LD. El
 
 La IA externa puede consultar order.draft. El dictado usa reconocimiento del navegador si está disponible y un intérprete local de frases limitadas, sin claves ni modelo alojado. El proveedor del navegador podría procesar audio en línea. No registrar contenido ni datos personales.
 
-El botón Dictar habilita las señales de Web Audio. La escucha se anuncia con onstart del reconocedor. Al recibir una frase se distingue la propuesta lista de una aclaración pendiente. Cancelar descarta eventos tardíos. El control de sonido guarda la preferencia local y los estados visibles se mantienen sin audio. Los enlaces y la escritura son silenciosos.
+El asistente se presenta como un cocinero junto a dos acciones. Hablar inicia el dictado con un toque. Escribir abre la edición con el teclado. Si falta reconocimiento de voz se ofrece escritura y dictado desde el teclado. Las fotos de la propuesta provienen de cada plato. Editar y descartar dejan el carrito intacto. Solo Sumar al carrito incorpora la selección.
+
+El botón Hablar habilita las señales de Web Audio. La escucha se anuncia con onstart del reconocedor. Al recibir una frase se distingue la propuesta lista de una aclaración pendiente. Cancelar descarta eventos tardíos. El control de sonido guarda la preferencia local y los estados visibles se mantienen sin audio. Los enlaces y la escritura son silenciosos.
 
 Prueba sin envío en celular y escritorio
 1. Desde cada especialidad, verificar categoría, Atrás, recarga, búsqueda y foco con Enter.
