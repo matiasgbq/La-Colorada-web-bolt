@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Mic, ShoppingBag, Volume2, VolumeX, Pencil, ArrowRight, Check, X, Square, Loader2 } from 'lucide-react';
 import { MENU } from '@/data';
 import { formatARS, useCart } from '@/cart';
-import { fromSpeech, quoteDraft } from '@/order-draft';
+import { Clarification, halves, fromSpeech, quoteDraft } from '@/order-draft';
 import { startDictation, voiceFeedback, type Engine } from '@/voice-feedback';
 
 const soundKey = 'lc-dictado-sonido';
@@ -45,6 +45,7 @@ export function OrderAssistant() {
   const { add, count, validating } = useCart();
   const [text, setText] = useState('');
   const [draft, setDraft] = useState<ReturnType<typeof quoteDraft>>();
+  const [question, setQuestion] = useState<Clarification>();
   const [message, setMessage] = useState('');
   const [phase, setPhase] = useState<'idle' | 'starting' | 'listening'>('idle');
   const listening = phase !== 'idle';
@@ -60,6 +61,7 @@ export function OrderAssistant() {
   const [writing, setWriting] = useState(false);
 
   function edit() {
+    setQuestion(undefined);
     setWriting(true);
     setDraft(undefined);
     setMessage('');
@@ -70,6 +72,7 @@ export function OrderAssistant() {
   function review(input: string, source: Origin = 'text') {
     const link = source === 'link';
     origin.current = source;
+    setQuestion(undefined);
     setDraft(undefined);
     setMessage('');
     try {
@@ -77,6 +80,12 @@ export function OrderAssistant() {
       setWriting(false);
       return true;
     } catch (error) {
+      if (error instanceof Clarification) {
+        setQuestion(error);
+        setWriting(false);
+        setMessage(error.message);
+        return false;
+      }
       setMessage(error instanceof Error ? error.message : 'Revisá el pedido.');
       setWriting(!link);
       return false;
@@ -116,10 +125,22 @@ export function OrderAssistant() {
     catch { /* Keep this preference for the current visit. */ }
   }
 
+  function choose(input: string | null) {
+    setQuestion(undefined);
+    if (input === null) {
+      setMessage(halves);
+      setWriting(true);
+      return false;
+    }
+    setText(input);
+    return review(input, origin.current);
+  }
+
   function dictate() {
     if (!Speech || listening) return;
     if (sound) audio.unlock();
     setWriting(false);
+    setQuestion(undefined);
     setPhase('starting');
     setDraft(undefined);
     setMessage('');
@@ -132,8 +153,15 @@ export function OrderAssistant() {
       cancel.current = startDictation(Speech, {
         listening: () => setPhase('listening'),
         review: input => {
-          setText(input);
           setPhase('idle');
+          if (question?.choices.some(c => c.input === null)) {
+            const answer = input.toLowerCase().replace(/[.,!?¡¿]/g,'').trim().replace(/ por (?:favor|fa)$/, '');
+            if (/^(?:dos|2|dos pizzas|2 pizzas|una de cada(?: gusto)?|(?:dos|2)(?: pizzas)? una de cada(?: gusto)?)$/.test(answer)) {
+              return choose(question.choices[0].input);
+            }
+            if (/^(?:una )?(?:mitad y mitad|media y media)$/.test(answer)) return choose(null);
+          }
+          setText(input);
           return review(input, 'voice');
         },
         failed,
@@ -148,6 +176,7 @@ export function OrderAssistant() {
   const title = phase === 'starting' ? 'Activando el micrófono…'
     : listening ? 'Te escucho…'
     : draft ? '¡Tu propuesta está lista!'
+    : question ? 'Una pregunta'
     : message ? (message.startsWith('Agregado') ? '¡Listo!' : 'Revisemos tu pedido')
     : writing ? '¿Qué te gustaría pedir?' : '¡Haceme tu pedido!';
 
@@ -172,6 +201,11 @@ export function OrderAssistant() {
       </button>}
     </div>
 
+    {question && <div className="mt-3 grid gap-2" role="group" aria-label={question.message}>
+      {question.choices.map(({label,input}) => <button key={label} type="button"
+        className="min-h-12 rounded-2xl bg-white border border-crimson-200 px-3 py-2 font-bold text-crimson-800 hover:bg-crimson-50"
+        onClick={() => choose(input)}>{label}</button>)}
+    </div>}
     {!draft && <>
       <div className="mt-3 flex flex-wrap gap-2">
         {Speech && <button type="button" onClick={() => listening ? stop() : dictate()}

@@ -265,3 +265,25 @@ assert.deepEqual(simulateVoice('denied'), ['error','failed']);
 assert.deepEqual(simulateVoice('silence'), ['active','listening','error','failed']);
 assert.deepEqual(simulateVoice('cancel'), ['active','listening']);
 console.log('✅ Señales de dictado, aclaración, permisos, silencio y cancelación');
+
+const interpret = phrase => fromSpeech(phrase,checkedDishes);
+function ask(phrase) {
+  let question;
+  try { interpret(phrase); } catch (e) { question=e; }
+  assert.ok(question?.choices?.length, phrase);
+  return question.choices;
+}
+assert.equal(interpret('Dos pizzas, una de napo y otra de provolone'),'v1,PIZ011:1,PIZ009:1');
+const options = ask('pizza napolitana y de provolone');
+assert.equal(interpret(options[0].input),'v1,PIZ011:1,PIZ009:1');
+assert.equal(options[1].input,null);
+assert.equal(interpret('Buenas noches, ¿me mandás dos pizzas de napo y provolone, porfa?'),'v1,PIZ011:1,PIZ009:1');
+assert.equal(interpret('Hola, te quería pedir una napo y otra de provolone por favor'),'v1,PIZ011:1,PIZ009:1');
+assert.equal(interpret('Una pizza cuatro quesos'),'v1,PIZ008:1');
+assert.equal(interpret('Una muzza y jamón'),'v1,PIZ018:1');
+assert.equal(interpret('Una empa de jamón y queso'),'v1,EMP007:1');
+assert.equal(interpret(ask('pizza napolitna y dos empanadas de pollo')[0].input),'v1,PIZ011:1,EMP004:2');
+assert.equal(interpret(ask('dos empanadas de carne')[0].input),'v1,EMP001:2');
+assert.equal(interpret(ask('pizza napolitana y de provolone y tres empas de pollo')[0].input),'v1,PIZ011:1,PIZ009:1,EMP004:3');
+for(const phrase of ['mitad napo y mitad provolone','una pizza sin queso','una napo y otra de unicornio','tres pizzas napo y provolone']) assert.throws(()=>interpret(phrase));
+console.log('OK · Intención, aclaraciones, nombres compuestos y cantidades');

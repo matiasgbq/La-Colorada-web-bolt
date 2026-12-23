@@ -117,3 +117,9 @@ Referencias de diseño
 En modo full, Restaurant y Menu ofrecen CreateAction para preparar una selección editable. El primer destino abre el asistente y el segundo expresa el formato de order.draft. El catálogo y llms.txt priorizan el enlace al sitio. La voz requiere compatibilidad del navegador. La interpretación por terceros depende del asistente y de su acceso al catálogo.
 
 En producción, con VITE_PEDIDOS_WEB activo, OrderModal intenta registrar el carrito en Supabase al tocar Enviar por WhatsApp. Abrir una propuesta o sumarla al carrito no registra ese evento. Un enlace directo a mensajería saltea el registro. El clic no garantiza envío, aceptación ni cobro. Para evaluar el paso a pedidos íntegramente web, comparar referencias WEB con pedidos aceptados y entregados. El registro actual no distingue voz, texto, IA externa y navegación manual. No se modifican la recolección ni los permisos.
+
+### Interpretación local en prueba · Cocina 3.0 · #173
+
+El dictado y la escritura pasan por el mismo intérprete en el navegador. Reconoce saludos, pedidos informales, abreviaturas y algunos errores de escritura. Prioriza nombres completos de la carta. Ante varias coincidencias ofrece botones para precisar el plato. Las sugerencias vuelven a pasar por la validación del catálogo antes de mostrar el subtotal. Los enlaces mantienen el contrato estricto de códigos.
+
+Probar «pizza napolitana y de provolone». Elegir dos pizzas o tocar Hablar y responder «una de cada». Verificar los dos gustos y que el carrito siga intacto hasta confirmar. Repetir eligiendo mitad y mitad. Esa variante requiere consulta al local y no se cotiza. Probar también «dos empanadas de carne» y elegir el tipo. El reconocimiento de voz depende del navegador. El intérprete no agrega llamadas a un modelo externo ni guarda transcripciones.
