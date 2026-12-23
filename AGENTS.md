@@ -39,3 +39,8 @@ Este contrato aplica a cualquier agente, sin importar proveedor, modelo, IDE o r
 Ejecutar `npm run verify` antes de entregar. Informar archivos cambiados, criterios cubiertos, resultados, riesgos y validación humana pendiente.
 
 La pull request referencia el Issue. Usar `Closes #N` sólo cuando el merge complete el trabajo; si depende del despliegue, usar `Refs #N`, verificar producción y cerrar después con evidencia. Mantener Issue y Project alineados con la realidad.
+
+
+## Ingreso por WhatsApp y teléfono · #170
+
+Antes de procesar una comanda, leer [el procedimiento de ingreso y reparto](documentation/ingreso-pedidos.md) y consultar las reglas activas mediante `consultar_reglas`. La Central es la fuente de estado. El alta con destino reserva automáticamente el enlace privado. Solo se comparte desde Listo o Salió.
