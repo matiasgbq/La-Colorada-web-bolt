@@ -95,7 +95,6 @@ export function OrderAssistant() {
           onClick={() => listening ? engine.current?.abort() : dictate()}><Mic size={18} />{listening ? 'Cancelar' : 'Dictar'}</button>}
         <button disabled={!text.trim() || listening} onClick={() => review(text)}
           className="rounded-xl bg-crimson-700 p-3 font-bold text-white disabled:opacity-50">Ver propuesta</button>
-        <button className="underline text-sm" disabled={listening} onClick={() => { setText(example); review(example); }}>Probar ejemplo</button>
       </div>
       <p className="text-xs">{Speech ? 'Al dictar, tu navegador puede procesar el audio en línea.' : 'Para dictar, usá el micrófono del teclado.'} Evitá datos personales.</p>
       <div role="status">
@@ -115,7 +114,6 @@ export function OrderAssistant() {
           <button className="underline p-2" onClick={() => setDraft(undefined)}>Descartar propuesta</button>
         </div>}
       </div>
-      <a className="block underline text-sm text-crimson-700" href="/pedido-ia/" target="_blank" rel="noreferrer">Cómo pedir con tu asistente de IA ↗</a>
     </div>
   </details>;
 }

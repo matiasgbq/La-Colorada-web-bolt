@@ -92,14 +92,14 @@ La firma breve del pie y su enlace a LinkedIn forman parte del HTML inicial, inc
 
 En modo full, las especialidades y cada sección de la carta usan menuHref. El buscador reconoce categorías y abreviaturas. Enter abre la sección completa. Los botones de empanadas permiten combinar gustos sin abrir el carrito cada vez.
 
-El HTML inicial, la carta, llms.txt y order.draftGuide llevan a /pedido-ia/. El ejemplo de esa guía prueba el contrato v1 de src/order-draft.ts. El fragmento de URL solo contiene códigos, adicionales y cantidades. La aplicación lo consume como propuesta y lo quita de la URL. No persiste el carrito al recargar. El usuario elige sumar a lo que ya tenía. El carrito sigue revalidando antes de continuar. La coincidencia de promo requiere la selección completa y las reglas vigentes. Las mitades y las bases vegetales quedan para consulta. No hay precio histórico en el enlace.
+La portada y la carta enlazan /catalogo.json en los metadatos HTML y JSON-LD. El campo order.draft documenta el formato v1 de src/order-draft.ts y llms.txt señala cómo descubrirlo. No se genera una página de instrucciones ni se muestran enlaces técnicos al cliente. El fragmento de URL solo contiene códigos, adicionales y cantidades. La aplicación lo consume como propuesta y lo quita de la URL. No persiste el carrito al recargar. El usuario elige sumar a lo que ya tenía. El carrito sigue revalidando antes de continuar. La coincidencia de promo requiere la selección completa y las reglas vigentes. Las mitades y las bases vegetales quedan para consulta. No hay precio histórico en el enlace.
 
 La IA externa lee la guía. El dictado usa reconocimiento del navegador si está disponible y un intérprete local de frases limitadas, sin claves ni modelo alojado. El proveedor del navegador podría procesar audio en línea. No registrar contenido ni datos personales.
 
 Prueba sin envío en celular y escritorio
 1. Desde cada especialidad, verificar categoría, Atrás, recarga, búsqueda y foco con Enter.
-2. Sumar un gusto manual, abrir la propuesta de ejemplo en la misma pestaña y controlar subtotal, ahorro y gustos. Descartar, repetir y sumar. Editar y quitar antes del envío.
-3. Comparar el ejemplo con dictado real y con dos asistentes externos que puedan acceder al dominio. Registrar coincidencias, aclaraciones y pasos. Quedan pendientes las pruebas humanas, medición del recorrido e indexación.
+2. Sumar un gusto manual, abrir order.draft.example del catálogo en la misma pestaña y controlar subtotal, ahorro y gustos. Descartar, repetir y sumar. Editar y quitar antes del envío.
+3. Comparar la selección con dictado real y con dos asistentes externos que puedan acceder al dominio. Registrar coincidencias, aclaraciones y pasos. Quedan pendientes las pruebas humanas, medición del recorrido e indexación.
 
 Referencias de diseño
 - [Shopify, enlaces con cantidades](https://shopify.dev/docs/storefronts/mobile/build-mobile-storefront)

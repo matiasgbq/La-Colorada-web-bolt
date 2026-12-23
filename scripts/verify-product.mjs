@@ -89,6 +89,10 @@ if (siteMode === 'full') {
   assert(llms.includes('/catalogo.json') && llms.includes('/carta/'), 'Faltan enlaces para descubrimiento.');
   const graph = JSON.parse(carta.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
   const menu = graph.find((entry) => entry['@type'] === 'Menu');
+  assert(!existsSync(join(distDirectory, 'pedido-ia/index.html')), 'Instructivo público inesperado.');
+  assert(![html, carta, sitemap, llms].some(s => s.includes('/pedido-ia/')), 'Enlace obsoleto al instructivo.');
+  assert(menu.encoding.contentUrl === siteUrl + '/catalogo.json' && restaurant.subjectOf.distribution.contentUrl === menu.encoding.contentUrl, 'Catálogo no descubrible en Schema.');
+  assert(llms.includes('order.draft') && catalog.order.draft.submitsOrder === false && catalog.restaurant.area.includes('La Horqueta'), 'Falta contrato de carrito o ubicación.');
   const structured = menu.hasMenuSection.flatMap((category) => category.hasMenuItem);
   assert(structured.length === items.length, 'Schema y JSON difieren.');
   for (const item of items) {

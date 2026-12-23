@@ -75,7 +75,6 @@ const catalogModule = load(readFileSync('vite/catalog.ts', 'utf8'), {
 });
 const blog = load(readFileSync('vite/blog.ts', 'utf8'), { '../src/discovery': discovery, './designCredit': designCredit, '../src/site-data': siteData, './catalog': catalogModule });
 const siteArtifacts = load(readFileSync('vite/siteArtifacts.ts', 'utf8'), {
-  './draftGuide': load(readFileSync('vite/draftGuide.ts', 'utf8'), { './designCredit': designCredit, '../src/site-data': siteData }),
   './designCredit': designCredit,
   './previewReview': load(readFileSync('vite/previewReview.ts', 'utf8')), './blog': blog, './catalog': catalogModule, '../src/discovery': discovery, '../src/data': menuData,
   '../src/site-data': siteData, '../src/catalog': catalogRules,
@@ -213,6 +212,8 @@ const { fromSpeech, quoteDraft } = load(readFileSync('src/order-draft.ts', 'utf8
 });
 const sample = fromSpeech('Una muzza y seis empanadas, dos picantes, tres de roquefort y una de jamón y queso', checkedDishes);
 assert.equal(sample, 'v1,PIZ001:1,EMP002:2,EMP008:3,EMP007:1');
+assert.equal(catalog.order.draft.example, '/#pedido=' + sample);
+assert.equal(quoteDraft(catalog.order.draft.addonExample.split('=')[1], checkedDishes).items[0].dish.code, 'TAR001');
 const proposal = quoteDraft(sample, checkedDishes);
 assert.equal(proposal.items[0].dish.code, 'PRO001');
 assert.equal(proposal.items[0].dish.promoChoices.EMP008, 3);

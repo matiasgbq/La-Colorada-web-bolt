@@ -6,7 +6,6 @@ import { DISCOVERY_PAGES, menuHref, type DiscoveryPage } from '../src/discovery'
 
 export const CARTA_PATH = '/carta/';
 export const CATALOG_PATH = '/catalogo.json';
-export const DRAFT_GUIDE_PATH = '/pedido-ia/';
 const absolute = (path: string) => new URL(path, `${SITE.url}/`).href;
 export const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -17,10 +16,31 @@ export function buildCatalog() {
     schemaVersion: '1.0',
     language: 'es-AR',
     currency: 'ARS',
-    restaurant: { name: SITE.shortName, url: `${SITE.url}/`, menuUrl: absolute(CARTA_PATH) },
+    restaurant: { name: SITE.shortName, fullName: SITE.name, area: SITE.address.area, url: `${SITE.url}/`, menuUrl: absolute(CARTA_PATH) },
     order: {
       url: absolute('/#menu'),
-      draftGuide: DRAFT_GUIDE_PATH,
+      draft: {
+        version: 1,
+        purpose: 'Preparar un carrito editable para revisión del cliente en La Colorada de La Horqueta.',
+        base: 'Resolver desde el origen del catálogo consultado, incluso en vistas previas.',
+        prefix: '/#pedido=v1,',
+        item: 'CODE:QTY o CODE+ADDON:QTY. Usar códigos de productos y adicionales del mismo plato.',
+        separator: ',',
+        quantity: { integer: true, min: 1, maxTotal: 99, repeatedCodes: 'sum' },
+        maxFragmentPayloadLength: 1200,
+        example: '/#pedido=v1,PIZ001:1,EMP002:2,EMP008:3,EMP007:1',
+        addonExample: '/#pedido=v1,TAR001+ADI001:1',
+        rules: [
+          'Usar solo códigos vigentes. Excluir active=false o available=false. null indica disponibilidad por confirmar.',
+          'Si falta una elección o un código, preguntar. Derivar mitades y elección de vegetal al local.',
+          'Desglosar promos en pizzas y gustos individuales, sin códigos PRO. La web evalúa coincidencia del conjunto completo.',
+          'Sin espacios, precios, texto libre ni datos personales. Mostrar la cotización como provisoria.',
+          'Devolver el enlace al cliente para revisar y sumar. Abrirlo no crea ni envía pedidos.',
+        ],
+        requiresUserReview: true,
+        submitsOrder: false,
+        fallback: '/#menu',
+      },
       confirmationChannel: 'WhatsApp',
       status: 'request_requires_confirmation',
       rules: [
@@ -85,6 +105,7 @@ export function buildMenuJsonLd(page?: DiscoveryPage) {
     name: page?.heading ?? `Carta de ${SITE.shortName}`,
     url: absolute(page?.path ?? CARTA_PATH),
     inLanguage: 'es-AR',
+    encoding: { '@type': 'DataDownload', contentUrl: absolute(CATALOG_PATH), encodingFormat: 'application/json' },
     provider: { '@id': absolute('/#restaurant') },
     mainEntityOfPage: absolute(page?.path ?? CARTA_PATH),
     hasMenuSection: catalog.categories.filter((c) => !page || page.categories.includes(c.id)).map((category) => ({
@@ -162,6 +183,6 @@ ${page?.path === '/la-colorada-veggie/' ? 'body{background:#f3f8f1}header{backgr
   ).join('')}</div>
 <h1>${e(page?.heading ?? 'Nuestra carta completa')}</h1><p>Pizzas, empanadas y comidas caseras · La Horqueta</p><a class="order" href="${e(action)}">${e(actionText)} →</a></div></header>
 <main><div class="notice">${page ? `<p>${e(page.intro)}</p>` : '<p>Conocé nuestras pizzas, empanadas, milanesas y tartas caseras. La Colorada Veggie reúne las opciones vegetarianas de todas nuestras secciones.</p>'}<p>Precios en pesos argentinos · Las pizzas del menú son grandes.</p><p>Los platos con guarnición incluyen ensalada. Consultá disponibilidad y cambios al confirmar por WhatsApp.</p></div><nav aria-label="Especialidades de La Colorada"><a href="/carta/">Carta completa</a>${discoveryLinks}</nav>${page && !page.vegetarianOnly ? '' : `<nav aria-label="Categorías de la carta">${navigation}</nav>`}${sections}</main>
-<footer><p>${e(SITE.address.streetAddress)} · ${e(SITE.address.area)}</p><a href="/blog/">Blog</a><a href="${DRAFT_GUIDE_PATH}">Armá tu pedido con IA</a><a href="${CATALOG_PATH}">Catálogo en JSON</a><a href="/">Volver al inicio</a><p class="design-credit"><a lang="en" href="https://ar.linkedin.com/in/matias-gonzalez-bernaldo-de-quiros-he-him-his-1a78a642">Designed by Matias Gonzalez Bernaldo de Quiros</a></p></footer>
+<footer><p>${e(SITE.address.streetAddress)} · ${e(SITE.address.area)}</p><a href="/blog/">Blog</a><a href="/">Volver al inicio</a><p class="design-credit"><a lang="en" href="https://ar.linkedin.com/in/matias-gonzalez-bernaldo-de-quiros-he-him-his-1a78a642">Designed by Matias Gonzalez Bernaldo de Quiros</a></p></footer>
 </body></html>`;
 }

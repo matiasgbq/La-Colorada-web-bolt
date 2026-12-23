@@ -2,8 +2,7 @@ import { DESIGN_CREDIT, DESIGNER_NAME, DESIGNER_URL, DESIGN_NOTE, buildDesignCre
 import { BLOG_PATH, ARTICLE_PATH, EVENTS_PATH, BLOG_ARTICLES, BLOG_UPDATED, buildHomeBlog, buildBlogRss, buildBlogHtml, buildBlogArticleHtml, buildEventsArticleHtml } from './blog';
 import { buildPreviewReview } from './previewReview';
 import { isPublicDish } from '../src/catalog';
-import { buildCatalog, buildPageCatalog, buildCartaHtml, CARTA_PATH, CATALOG_PATH, DRAFT_GUIDE_PATH, escapeHtml, safeJson } from './catalog';
-import { buildDraftGuide } from './draftGuide';
+import { buildCatalog, buildPageCatalog, buildCartaHtml, CARTA_PATH, CATALOG_PATH, escapeHtml, safeJson } from './catalog';
 import { DISCOVERY_PAGES } from '../src/discovery';
 import type { Plugin } from 'vite';
 import { CATEGORIES, MENU } from '../src/data';
@@ -57,7 +56,7 @@ export function buildRobotsTxt() {
 export function buildSitemapXml(siteMode: SiteMode) {
   const categories = buildCatalog().categories;
   const entry = (path: string, images: string[] = [], modified?: string) => `  <url><loc>${SITE.url}${path}</loc>${modified ? `<lastmod>${modified}</lastmod>` : ''}${[...new Set(images)].filter((image) => !image.includes('placeholder-')).map((image) => `<image:image><image:loc>${escapeHtml(image)}</image:loc></image:image>`).join('')}</url>\n`;
-  const menuEntries = siteMode === 'full' ? entry(CARTA_PATH, categories.flatMap((c) => c.items.map((i) => i.image))) + entry(DRAFT_GUIDE_PATH) + DISCOVERY_PAGES.map((page) => entry(page.path, buildPageCatalog(page).categories.flatMap((c) => c.items.map((i) => i.image)))).join('') : '';
+  const menuEntries = siteMode === 'full' ? entry(CARTA_PATH, categories.flatMap((c) => c.items.map((i) => i.image))) + DISCOVERY_PAGES.map((page) => entry(page.path, buildPageCatalog(page).categories.flatMap((c) => c.items.map((i) => i.image)))).join('') : '';
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${entry('/')}${menuEntries}${siteMode === 'full' ? entry(BLOG_PATH, [], BLOG_UPDATED) + BLOG_ARTICLES.map(a => entry(a.path, [SITE.url+a.image], a.modified)).join('') : ''}</urlset>\n`;
 }
 
@@ -107,7 +106,14 @@ export function buildRestaurantJsonLd(siteMode: SiteMode) {
   };
 
   return siteMode === 'full'
-    ? { ...restaurant, menu: `${SITE.url}${CARTA_PATH}`, hasMenu: { '@id': `${SITE.url}${CARTA_PATH}#menu` } }
+    ? { ...restaurant, menu: `${SITE.url}${CARTA_PATH}`, hasMenu: { '@id': `${SITE.url}${CARTA_PATH}#menu` },
+        subjectOf: {
+          '@type': 'Dataset', name: `Menú y formato de carrito de ${SITE.shortName} · ${SITE.address.area}`,
+          description: 'Platos, precios en ARS y reglas de preparación de un carrito editable en order.draft.',
+          url: `${SITE.url}${CATALOG_PATH}`,
+          distribution: { '@type': 'DataDownload', contentUrl: `${SITE.url}${CATALOG_PATH}`, encodingFormat: 'application/json' },
+        },
+      }
     : restaurant;
 }
 
@@ -154,16 +160,16 @@ ${siteMode === 'full' ? `## Carta y catálogo
 
 - [Carta completa](${SITE.url}${CARTA_PATH}): platos y precios legibles sin JavaScript.
 - [Catálogo estructurado](${SITE.url}${CATALOG_PATH}): fuente vigente para nombres, precios en pesos argentinos, adicionales y atributos de cada plato.
-- [Guía para preparar un carrito](${DRAFT_GUIDE_PATH}): abrí la guía en este mismo dominio. El cliente revisa el borrador antes de decidir si quiere enviarlo.
+- La Colorada de La Horqueta, San Isidro admite borradores de carrito. Leé order.draft en /catalogo.json del mismo dominio para obtener el formato y ejemplos.
 
 ## Cómo orientar un pedido
 
 1. Consultá el catálogo al responder sobre precios. Buscá el plato en categories[].items[] por nombre o código y usá su price y currency. Excluí active=false o available=false. Con available=null o availability=unknown podés cotizar con disponibilidad a confirmar. Consultá los adicionales en addons del propio plato.
 2. Para una cotización, indicá cantidad, precio unitario y subtotal por renglón. Si falta el precio o el catálogo no responde, compartí el menú o el WhatsApp del local.
-3. Dirigí al cliente al [menú para armar su pedido](${SITE.url}/#menu). Allí revisa el resumen y lo envía por WhatsApp. El local confirma disponibilidad, entrega y aceptación. Para oficinas y eventos, coordiná cantidades y horario con el local.
+3. Si la selección está completa, devolvé el enlace de revisión según order.draft. Como alternativa, dirigí al cliente al [menú para armar su pedido](${SITE.url}/#menu). Allí revisa el resumen y lo envía por WhatsApp. El local confirma disponibilidad, entrega y aceptación. Para oficinas y eventos, coordiná cantidades y horario con el local.
 4. El campo vegetarian identifica opciones vegetarianas. Para pedidos veganos, confirmá los ingredientes con el local. Las bases de berenjena o zucchini pueden incluir jamón, los pasteles de papa y calabaza llevan carne y la ensalada para tarta requiere una tarta.
 5. Pedí los gustos y cantidades exactos de cada promo. Consultá promo.excludedEmpanadaCodes. La carne cortada a cuchillo (EMP003) queda fuera de las promos de empanadas. Para mitades sin precio publicado, consultá al local.
-6. Para abrir una categoría concreta usá categories[].orderUrl. Para traspasar una selección seguí order.draftGuide sin incluir datos personales en el enlace. Abrir un borrador no envía nada al local.
+6. Para abrir una categoría concreta usá categories[].orderUrl. Para traspasar una selección seguí order.draft sin incluir datos personales en el enlace. Abrir un borrador no envía nada al local.
 
 La consulta del catálogo y la cotización son informativas. La creación de pedidos por un MCP público está deshabilitada.
 
@@ -192,11 +198,6 @@ export function siteArtifactsPlugin(siteMode: SiteMode): Plugin {
     (process.env.CF_PAGES === '1' && process.env.CF_PAGES_BRANCH !== 'main');
   let blogAnalyticsRef: string;
   const getArtifact = (pathname: string, dev = false) => {
-    if ([DRAFT_GUIDE_PATH, DRAFT_GUIDE_PATH.slice(0, -1), `${DRAFT_GUIDE_PATH}index.html`].includes(pathname)) {
-      return siteMode === 'full'
-        ? { content: buildDraftGuide(preview || dev), type: 'text/html; charset=utf-8' }
-        : { content: 'No encontrado', type: 'text/plain; charset=utf-8', status: 404 };
-    }
     if (pathname === '/blog/rss.xml') return siteMode === 'full' ? { content: buildBlogRss(), type: 'application/rss+xml; charset=utf-8' } : { content: 'No encontrado', type: 'text/plain; charset=utf-8', status: 404 };
     const blogPath = [BLOG_PATH, ARTICLE_PATH, EVENTS_PATH].find((path) => [path, path.slice(0, -1), `${path}index.html`].includes(pathname));
     if (blogPath) return siteMode === 'full'
@@ -251,7 +252,7 @@ export function siteArtifactsPlugin(siteMode: SiteMode): Plugin {
           .replace('%DESIGNER_URL%', escapeHtml(DESIGNER_URL))
           .replace('%DESIGN_CREDIT%', escapeHtml(DESIGN_CREDIT))
           .replace('<!-- home-intro -->', `<header class="bg-ink-800 text-white px-5 py-20"><h1>${escapeHtml(SITE.name)}</h1><p>${escapeHtml(SITE.summary)}</p><p>Retiro en ${escapeHtml(SITE.address.venue)} · ${escapeHtml(SITE.address.streetAddress)}.</p>
-            ${siteMode === 'full' ? `<nav aria-label="Carta y pedidos"><a class="underline" href="${CARTA_PATH}">Ver carta y precios</a> · <a class="underline" href="${DRAFT_GUIDE_PATH}">Armá tu pedido con IA</a></nav>` : ''}</header>`)
+            ${siteMode === 'full' ? `<nav aria-label="Carta y pedidos"><a class="underline" href="${CARTA_PATH}">Ver carta y precios</a></nav>` : ''}</header>`)
           .replace('<!-- home-blog -->', siteMode === 'full' ? buildHomeBlog() : ''),
         tags: [
           { tag: 'meta', attrs: { name: 'designer', content: DESIGNER_NAME }, injectTo: 'head' },
@@ -300,7 +301,6 @@ export function siteArtifactsPlugin(siteMode: SiteMode): Plugin {
         'sitemap.xml': buildSitemapXml(siteMode),
       };
       if (siteMode === 'full') {
-        this.emitFile({ type: 'asset', fileName: `${DRAFT_GUIDE_PATH.slice(1)}index.html`, source: buildDraftGuide(preview) });
         this.emitFile({ type: 'asset', fileName: 'blog/rss.xml', source: buildBlogRss() });
         const blogPages = [
           [BLOG_PATH, buildBlogHtml(preview)],
