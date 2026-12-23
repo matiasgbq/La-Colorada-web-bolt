@@ -1,3 +1,4 @@
+import type { Origin } from '@/cart-journey';
 import { useEffect, useRef, useState } from 'react';
 import { Mic, ShoppingBag, Volume2, VolumeX, Pencil, ArrowRight, Check, X, Square, Loader2 } from 'lucide-react';
 import { MENU } from '@/data';
@@ -65,7 +66,10 @@ export function OrderAssistant() {
     requestAnimationFrame(() => field.current?.focus());
   }
 
-  function review(input: string, link = false) {
+  const origin = useRef<Origin>('text');
+  function review(input: string, source: Origin = 'text') {
+    const link = source === 'link';
+    origin.current = source;
     setDraft(undefined);
     setMessage('');
     try {
@@ -86,7 +90,7 @@ export function OrderAssistant() {
       setPhase('idle');
       panel.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
       setText('');
-      review(location.hash.slice(8), true);
+      review(location.hash.slice(8), 'link');
       history.replaceState(history.state, '', location.pathname + location.search + '#asistente');
     }
     readLink();
@@ -130,7 +134,7 @@ export function OrderAssistant() {
         review: input => {
           setText(input);
           setPhase('idle');
-          return review(input);
+          return review(input, 'voice');
         },
         failed,
         play: audio.play,
@@ -214,7 +218,7 @@ export function OrderAssistant() {
       </div>
       <button type="button" disabled={validating} className="mt-3 flex items-center justify-center gap-2 bg-crimson-600 hover:bg-crimson-700 text-white rounded-full p-3 font-bold w-full"
         onClick={() => {
-          for (const {dish, qty} of draft.items) for (let i = 0; i < qty; i++) add(dish);
+          for (const {dish, qty} of draft.items) for (let i = 0; i < qty; i++) add(dish, false, true, origin.current);
           setDraft(undefined);
           setText('');
           setMessage('Agregado al carrito. Podés revisarlo y editarlo.');

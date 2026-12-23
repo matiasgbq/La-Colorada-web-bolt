@@ -1,4 +1,6 @@
-import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { Origin } from '@/cart-journey';
+import { journey } from '@/web-order';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { CartItem, Dish } from './types';
 import { addCartItem, cartTotals, prepareCartDish, setCartQuantity } from '@/cart-items';
 import { reconcileCart } from '@/cart-items';
@@ -8,7 +10,7 @@ type CartCtx = {
   items: CartItem[];
   count: number;
   total: number;
-  add: (dish: Dish, withSalad?: boolean, open?: boolean) => void;
+  add: (dish: Dish, withSalad?: boolean, open?: boolean, origin?: Origin) => void;
   remove: (id: string) => void;
   setQty: (id: string, qty: number) => void;
   clear: () => void;
@@ -28,8 +30,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [notices, setNotices] = useState<string[]>([]);
   const validatingRef = useRef(false);
 
-  const add = (dish: Dish, withSalad = false, open = true) => {
+  useEffect(() => { if (!items.length) journey?.reset(); }, [items.length]);
+
+  const add = (dish: Dish, withSalad = false, open = true, origin: Origin = 'manual') => {
     if (validatingRef.current || !isPublicDish(dish)) return;
+    journey?.start(origin);
     setItems((prev) => addCartItem(prev, prepareCartDish(dish, withSalad)));
     if (open) setOpen(true);
   };

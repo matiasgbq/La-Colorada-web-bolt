@@ -9,7 +9,7 @@
   <script src="/central-public.js" defer></script>
   <link rel="stylesheet" href="/central-nav.css">
   <script src="/delivery-route.js" defer></script>
-  <script src="/prices.js?v=168-1" defer></script>
+  <script src="/prices.js?v=175-2" defer></script>
   <script type="module" src="/home-nav.js"></script>
 </head>
 <body>
@@ -70,6 +70,8 @@
           <input id="order-time" placeholder="Ej. 21:00 o apenas esté">
           <label for="order-payment">Pago</label>
           <select id="order-payment"><option value="">Sin definir</option><option>Efectivo</option><option>Transferencia</option><option>Mercado Pago</option><option>Tarjeta</option></select>
+          <label for="order-web-ref">Referencia web de WhatsApp (si llegó)</label>
+          <input id="order-web-ref" placeholder="WEB-1234-ABCD" autocomplete="off" maxlength="32">
           <label for="order-notes">Notas</label>
           <input id="order-notes" placeholder="Aclaraciones del pedido">
         </div>

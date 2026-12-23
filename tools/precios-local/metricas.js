@@ -1,3 +1,4 @@
+import { renderJourney } from './recorrido.js';
 import {days,previous,value,rate,CAMPAIGNS,geoVisible,coordinates,LOCAL_BOUNDS,inBounds,boundsFor,project} from "./metrics-model.js";
 import {cartSummary, closedWeeks, loadGoogle, validDays, windows} from "./metrics-direct.js";
 const $=id=>document.getElementById(id);
@@ -43,10 +44,11 @@ const channelLabels = new Map([
 
 const zone = 'America/Argentina/Buenos_Aires';
 const clock = new Intl.DateTimeFormat('es-AR', { timeZone:zone, hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
-const api = SUPABASE_URL + '/functions/v1/la-colorada-pedidos-web?vista=metricas';
+const api = SUPABASE_URL + '/functions/v1/la-colorada-pedidos-web?vista=metricas&recorrido=1';
 const minute = 60000;
 
 const template = `
+  <div id="journey"></div>
   <div class="period-options" role="group" aria-label="Período del informe">
     <button data-period="week">Semana pasada</button>
     <button data-period="7">7 días</button>
@@ -238,6 +240,7 @@ export function mountMetrics(root, {session, onUnauthorized, onStatus, openHisto
       const changed = JSON.stringify(stats.days) !== JSON.stringify(cartDays);
       cartDays = stats.days;
       today = cartDays[0].dia;
+      renderJourney($('journey'),stats.journeys,today);
       checked = Date.now();
       $('metric-error').hidden = true;
       onStatus('Central · '+clock.format(new Date(checked))+' h · Argentina');

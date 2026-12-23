@@ -14,6 +14,7 @@ const orderCustomer = document.querySelector('#order-customer');
 const orderAddress = document.querySelector('#order-address');
 const orderTime = document.querySelector('#order-time');
 const orderPayment = document.querySelector('#order-payment');
+const webRef = document.querySelector('#order-web-ref');
 const orderNotes = document.querySelector('#order-notes');
 const order = new Map();
 const pesos = new Intl.NumberFormat('es-AR', {
@@ -161,6 +162,12 @@ async function createOperationalOrder() {
   if (!order.size) return;
   const cliente = orderCustomer.value.trim();
   if (!cliente) { orderCustomer.focus(); window.alert('Poné un cliente o referencia para identificar el pedido.'); return; }
+  const ref = webRef.value.trim().toUpperCase().replace(/^REFERENCIA:\s*/, '');
+  if (ref && !/^WEB-[0-9A-F]{4}-[0-9A-F]{4}$/.test(ref)) {
+    webRef.focus();
+    saveOrderStatus.textContent = 'Revisá la referencia WEB-1234-ABCD o dejala vacía.';
+    return;
+  }
   const deliveryAddress=orderAddress.value.trim();
   if(deliveryAddress&&!isPickup(deliveryAddress)&&deliveryAddress!==confirmedAddress&&!window.confirm('La dirección no está validada. ¿Crear igual?')){orderAddress.focus();return;}
   saveOrder.disabled = true; saveOrder.textContent = 'Creando…'; saveOrderStatus.textContent = '';
@@ -168,12 +175,12 @@ async function createOperationalOrder() {
     const items = [...order.values()].map(item => ({ cantidad: item.quantity, descripcion: item.name, precio_unitario: Number.isFinite(item.price) ? item.price : 0 }));
     const response = await fetch(SUPABASE_URL + '/functions/v1/la-colorada-crear-pedido', {
       method: 'POST', headers: { 'Content-Type':'application/json', apikey: SUPABASE_KEY },
-      body: JSON.stringify({ cliente, direccion: orderAddress.value, horario_entrega: orderTime.value, forma_pago: orderPayment.value, notas: orderNotes.value, items }),
+      body: JSON.stringify({ cliente, direccion: orderAddress.value, horario_entrega: orderTime.value, forma_pago: orderPayment.value, notas: [ref, orderNotes.value].filter(Boolean).join(' '), items }),
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'No se pudo crear.');
     order.clear();
-    for (const field of [orderCustomer, orderAddress, orderTime, orderNotes]) field.value = '';
+    for (const field of [orderCustomer, orderAddress, orderTime, orderNotes, webRef]) field.value = '';
     orderPayment.value = '';
     clearAddressValidation();
     renderOrder();
@@ -188,6 +195,7 @@ saveOrder.addEventListener('click', createOperationalOrder);
 clearOrder.addEventListener('click', () => {
   if (!window.confirm('¿Vaciar el pedido de mostrador?')) return;
   order.clear();
+  webRef.value = "";
   renderOrder();
   (catalog.querySelector('button') ?? search).focus();
 });
