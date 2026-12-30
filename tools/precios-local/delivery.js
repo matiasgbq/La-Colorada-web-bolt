@@ -2,7 +2,7 @@ const root = document.querySelector('#order');
 const key = location.hash.slice(1);
 const money = new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:0});
 let busy = false;
-let timer;
+let timer, queued;
 function add(parent,tag,text) {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -48,24 +48,24 @@ function show(order) {
     add(list,'li',item.cantidad + ' × ' + item.descripcion + (item.notas ? ' · ' + item.notas : ''));
   }
   const footer = add(root,'footer','');
-  if (waiting) {
-    add(footer,'small','Esperá a que cocina lo marque listo para confirmar el retiro.');
-    add(footer,'button','Actualizar estado').onclick = () => refresh();
-    return;
-  }
-  add(footer,'small',ready ? 'Al recibirlo, la Central lo verá como “Salió”.' : 'Confirmá cuando lo reciba el cliente.');
-  const button = add(footer,'button',ready ? 'Lo retiré' : 'Entregué');
+  const pickup = waiting || ready;
+  add(footer,'small',pickup ? 'Al recibirlo, la Central lo verá como “Salió”.' : 'Confirmá cuando lo reciba el cliente.');
+  const button = add(footer,'button',pickup ? 'Lo retiré' : 'Entregué');
   button.onclick = () => {
-    if (confirm(ready ? '¿Ya retiraste el pedido #' + order.id + '?' : '¿El cliente ya recibió el pedido #' + order.id + '?')) {
-      button.disabled = true;
-      refresh(ready ? 'salio' : 'entregado');
+    if (confirm(pickup ? '¿Ya retiraste el pedido #' + order.id + '?' : '¿El cliente ya recibió el pedido #' + order.id + '?')) {
+      refresh(pickup ? 'salio' : 'entregado');
     }
   };
 }
 async function refresh(next = null) {
-  if (busy) return;
+  if (busy) {
+    if (next) queued = next;
+    return;
+  }
   if (!/^[a-f0-9-]{72}$/.test(key)) return show(null);
   clearTimeout(timer);
+  timer = null;
+  if (next) root.querySelectorAll('button').forEach(b => b.disabled = true);
   busy = true;
   try {
     const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/lc_delivery', {
@@ -76,14 +76,24 @@ async function refresh(next = null) {
     if (!res.ok) throw Error();
     const order = await res.json();
     show(order);
-    if (['recibido','en_preparacion'].includes(order?.estado)) {
-      timer = setTimeout(() => refresh(), 20000);
+    if (['recibido','en_preparacion','listo'].includes(order?.estado)) {
+      timer = setTimeout(() => refresh(), 5000);
     }
   } catch {
     root.textContent = 'No pudimos comprobar el estado. Verificá la conexión.';
     add(root,'button','Consultar de nuevo').onclick = () => refresh();
-  } finally { busy = false; }
+  } finally {
+    busy = false;
+    if (queued) {
+      const action = queued;
+      queued = null;
+      refresh(action);
+    }
+  }
 }
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && timer && !busy) refresh();
+});
 window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
 window.addEventListener('hashchange', () => location.reload());
 refresh();
