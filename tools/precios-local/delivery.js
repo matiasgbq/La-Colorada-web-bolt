@@ -2,6 +2,7 @@ const root = document.querySelector('#order');
 const key = location.hash.slice(1);
 const money = new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:0});
 let busy = false;
+let timer;
 function add(parent,tag,text) {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -20,9 +21,10 @@ function show(order) {
     add(root,'p','La Central registró la entrega.');
     return;
   }
+  const waiting = ['recibido','en_preparacion'].includes(order.estado);
   const ready = order.estado === 'listo';
   const card = add(root,'section','');
-  add(card,'strong','#' + order.id + (ready ? ' · Listo para retirar' : ' · En camino'));
+  add(card,'strong','#' + order.id + (waiting ? ' · En preparación' : ready ? ' · Listo para retirar' : ' · En camino'));
   add(card,'h1',order.direccion);
   add(card,'p',order.cliente);
   add(card,'small',order.horario || 'Sin horario indicado');
@@ -46,10 +48,15 @@ function show(order) {
     add(list,'li',item.cantidad + ' × ' + item.descripcion + (item.notas ? ' · ' + item.notas : ''));
   }
   const footer = add(root,'footer','');
+  if (waiting) {
+    add(footer,'small','Esperá a que cocina lo marque listo para confirmar el retiro.');
+    add(footer,'button','Actualizar estado').onclick = () => refresh();
+    return;
+  }
   add(footer,'small',ready ? 'Al recibirlo, la Central lo verá como “Salió”.' : 'Confirmá cuando lo reciba el cliente.');
-  const button = add(footer,'button',ready ? 'Recibí el pedido' : 'Entregado');
+  const button = add(footer,'button',ready ? 'Lo retiré' : 'Entregué');
   button.onclick = () => {
-    if (ready || confirm('¿El cliente ya recibió el pedido #' + order.id + '?')) {
+    if (confirm(ready ? '¿Ya retiraste el pedido #' + order.id + '?' : '¿El cliente ya recibió el pedido #' + order.id + '?')) {
       button.disabled = true;
       refresh(ready ? 'salio' : 'entregado');
     }
@@ -58,6 +65,7 @@ function show(order) {
 async function refresh(next = null) {
   if (busy) return;
   if (!/^[a-f0-9-]{72}$/.test(key)) return show(null);
+  clearTimeout(timer);
   busy = true;
   try {
     const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/lc_delivery', {
@@ -66,7 +74,11 @@ async function refresh(next = null) {
       body:JSON.stringify({p_key:key,p_next:next}),
     });
     if (!res.ok) throw Error();
-    show(await res.json());
+    const order = await res.json();
+    show(order);
+    if (['recibido','en_preparacion'].includes(order?.estado)) {
+      timer = setTimeout(() => refresh(), 20000);
+    }
   } catch {
     root.textContent = 'No pudimos comprobar el estado. Verificá la conexión.';
     add(root,'button','Consultar de nuevo').onclick = () => refresh();
