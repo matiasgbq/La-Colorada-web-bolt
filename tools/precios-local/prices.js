@@ -551,8 +551,10 @@ async function loadActiveOrders() {
         const deliveryTime=element('span',orderData.horario_entrega?'Entrega: '+orderData.horario_entrega:'Sin horario de entrega');delivery.append(deliveryTime);
         const address = (orderData.direccion || '').trim();
         if (['listo','salio'].includes(state) && address && !isPickup(address)) {
-          deliveryTitle.textContent = '🛵 Delivery';
-          const share = element('a', 'Preparar enlace para delivery');
+          const rider = (orderData.notas || '').match(/Repartidor asignado:\s*([^.|;\n]+)/i)?.[1].trim();
+          deliveryTitle.textContent = '🛵 ' + (state === 'salio' ? 'En camino' : 'Listo para retirar') + (rider ? ' · ' + rider : '');
+          const share = element('a', 'Gestionar enlace de reparto');
+          if (state === 'salio') delivery.append(element('small', 'Si ya compartiste el enlace, el repartidor sigue usando el mismo.'));
           share.href = '/pedidos-web.html#delivery-' + orderData.id;
           share.target = '_blank';
           share.rel = 'noopener';
