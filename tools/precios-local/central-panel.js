@@ -1,4 +1,4 @@
-import { mountDispatch } from './dispatch.js';
+import { mountDispatch } from './dispatch.js?v=auto1';
 import { historyUrl, metricsUrl, startGoogle, takeGoogleCode } from './history-google.js';
 import { mountLocalHistory } from './local-history.js';
 import { mountCartHistory } from './cart-history.js';
@@ -96,8 +96,8 @@ function render(message = '') {
       ? 'Solo para administración. Google pide acceso de lectura a Analytics y Search Console.'
       : 'Solo para el equipo. La confirmación del pedido sigue por WhatsApp.';
     if (view === 'delivery') {
-      $('gate-title').textContent = 'Preparar el reparto';
-      $('gate-intro').textContent = 'Ingresá con tu cuenta del local para generar el enlace.';
+      $('gate-title').textContent = 'Enlace para el repartidor';
+      $('gate-intro').textContent = 'Ingresá con tu cuenta del local para abrir el reparto.';
       $('gate-note').textContent = 'El repartidor no necesita una cuenta.';
       $('enter').textContent = 'Entrar';
     }

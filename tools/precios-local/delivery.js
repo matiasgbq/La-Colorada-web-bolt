@@ -9,7 +9,66 @@ function add(parent,tag,text) {
   parent.append(node);
   return node;
 }
+let stopSharing = () => {};
+function mountPosition() {
+  if (window.self !== window.top || !navigator.geolocation) return;
+  const panel = add(root,'section','');
+  add(panel,'strong','Ubicación opcional');
+  add(panel,'small',' Solo el equipo del local ve el último punto. Dejá esta página visible. Al detener o entregar se borra la ubicación.');
+  const status = add(panel,'p','Sin compartir');
+  const toggle = add(panel,'button','Compartir mi ubicación');
+  let run = 0, timeout, sharing = false;
+  let sending = Promise.resolve();
+  function ping(lat,lng,gen) {
+    sending = sending.catch(() => {}).then(async () => {
+      if (lat !== null && gen !== run) return false;
+      const result = await fetch(SUPABASE_URL + '/rest/v1/rpc/lc_rider_ping', {
+        method:'POST',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(9000),
+        headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},
+        body:JSON.stringify({p_key:key,lat,lng}),keepalive:lat===null
+      });
+      if (!result.ok) throw Error();
+      return result.json();
+    });
+    return sending;
+  }
+  stopSharing = (msg='Se detuvo el envío de ubicación.') => {
+    if (!sharing) return;
+    const gen = ++run;
+    sharing = false;
+    clearTimeout(timeout);
+    toggle.textContent = 'Compartir mi ubicación';
+    status.textContent = msg;
+    ping(null,null,gen).catch(() => {
+      if (gen === run) status.textContent = msg + ' Sin conexión para borrar el último punto. Deja de mostrarse en 90 segundos.';
+    });
+  };
+  function sample(gen) {
+    if (gen !== run) return;
+    navigator.geolocation.getCurrentPosition(async ({coords}) => {
+      if (gen !== run) return;
+      try {
+        const ok = await ping(coords.latitude,coords.longitude,gen);
+        if (gen !== run) return;
+        if (!ok) return stopSharing('El reparto ya no está activo.');
+        status.textContent = 'Compartiendo con el local · ' + new Date().toLocaleTimeString('es-AR');
+        timeout = setTimeout(() => sample(gen),15000);
+      } catch { if (gen === run) stopSharing('Se interrumpió el envío. Revisá la conexión.'); }
+    }, error => {
+      if (gen === run) stopSharing(error.code === 1 ? 'Permiso de ubicación denegado.' : 'Sin señal de ubicación. Podés volver a intentar.');
+    },{enableHighAccuracy:true,timeout:15000,maximumAge:5000});
+  }
+  toggle.onclick = () => {
+    if (sharing) return stopSharing();
+    sharing = true;
+    toggle.textContent = 'Dejar de compartir';
+    status.textContent = 'Buscando ubicación…';
+    sample(++run);
+  };
+}
+window.addEventListener('pagehide', () => stopSharing());
 function show(order) {
+  stopSharing();
   root.replaceChildren();
   if (!order) {
     add(root,'h1','Enlace no disponible');
@@ -47,12 +106,14 @@ function show(order) {
   for (const item of order.items || []) {
     add(list,'li',item.cantidad + ' × ' + item.descripcion + (item.notas ? ' · ' + item.notas : ''));
   }
+  if (order.estado === 'salio') mountPosition();
   const footer = add(root,'footer','');
   const pickup = waiting || ready;
   add(footer,'small',pickup ? 'Al recibirlo, la Central lo verá como “Salió”.' : 'Confirmá cuando lo reciba el cliente.');
   const button = add(footer,'button',pickup ? 'Lo retiré' : 'Entregué');
   button.onclick = () => {
     if (confirm(pickup ? '¿Ya retiraste el pedido #' + order.id + '?' : '¿El cliente ya recibió el pedido #' + order.id + '?')) {
+      if (!pickup) stopSharing();
       refresh(pickup ? 'salio' : 'entregado');
     }
   };
@@ -80,6 +141,7 @@ async function refresh(next = null) {
       timer = setTimeout(() => refresh(), 5000);
     }
   } catch {
+    stopSharing();
     root.textContent = 'No pudimos comprobar el estado. Verificá la conexión.';
     add(root,'button','Consultar de nuevo').onclick = () => refresh();
   } finally {
